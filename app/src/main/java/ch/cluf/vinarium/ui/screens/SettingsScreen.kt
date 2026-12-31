@@ -5,6 +5,8 @@ package ch.cluf.vinarium.ui.screens
 
 import android.content.Intent
 import android.net.Uri
+import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -18,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -26,6 +29,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -40,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -52,6 +57,9 @@ import ch.cluf.vinarium.data.sync.ConnectionTest
 import ch.cluf.vinarium.data.sync.LoginCredentials
 import ch.cluf.vinarium.data.sync.SyncResult
 import ch.cluf.vinarium.data.sync.SyncScheduler
+import ch.cluf.vinarium.settings.AppLanguage
+import ch.cluf.vinarium.settings.AppLocale
+import ch.cluf.vinarium.settings.ThemeMode
 import ch.cluf.vinarium.ui.AppNav
 import ch.cluf.vinarium.ui.components.ConfirmDialog
 import ch.cluf.vinarium.ui.components.DangerButton
@@ -90,6 +98,10 @@ fun SettingsScreen(container: AppContainer, nav: AppNav) {
     var savedUrl by remember { mutableStateOf(prefs.nextcloudUrl.orEmpty()) }
     var savedLogin by remember { mutableStateOf(prefs.login.orEmpty()) }
     var lastSyncAt by remember { mutableStateOf(prefs.lastSyncAt) }
+    var language by remember { mutableStateOf(AppLocale.currentLanguage(context)) }
+    var languageDialogOpen by remember { mutableStateOf(false) }
+    var themeMode by remember { mutableStateOf(container.themeMode) }
+    var themeDialogOpen by remember { mutableStateOf(false) }
 
     var url by remember { mutableStateOf(prefs.nextcloudUrl.orEmpty()) }
     var login by remember { mutableStateOf(prefs.login.orEmpty()) }
@@ -538,6 +550,28 @@ fun SettingsScreen(container: AppContainer, nav: AppNav) {
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
+                    text = stringResource(R.string.settings_appearance_section),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                AppearanceSettingRow(
+                    label = stringResource(R.string.settings_language),
+                    value = stringResource(language.labelRes),
+                    onClick = { languageDialogOpen = true },
+                )
+                AppearanceSettingRow(
+                    label = stringResource(R.string.settings_theme),
+                    value = stringResource(themeModeLabelRes(themeMode)),
+                    onClick = { themeDialogOpen = true },
+                )
+            }
+        }
+
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
                     text = stringResource(R.string.settings_about_section),
                     style = MaterialTheme.typography.titleMedium,
                 )
@@ -636,6 +670,120 @@ fun SettingsScreen(container: AppContainer, nav: AppNav) {
             onDismiss = { confirmDisconnect = false },
         )
     }
+
+    if (languageDialogOpen) {
+        SingleChoiceDialog(
+            title = stringResource(R.string.settings_language),
+            options = AppLanguage.entries.map { stringResource(it.labelRes) },
+            selectedIndex = AppLanguage.entries.indexOf(language),
+            onSelect = { index ->
+                val selected = AppLanguage.entries[index]
+                languageDialogOpen = false
+                if (selected != language) {
+                    language = selected
+                    AppLocale.apply(context, selected)
+                }
+            },
+            onDismiss = { languageDialogOpen = false },
+        )
+    }
+
+    if (themeDialogOpen) {
+        SingleChoiceDialog(
+            title = stringResource(R.string.settings_theme),
+            options = ThemeMode.entries.map { stringResource(themeModeLabelRes(it)) },
+            selectedIndex = ThemeMode.entries.indexOf(themeMode),
+            onSelect = { index ->
+                val selected = ThemeMode.entries[index]
+                themeDialogOpen = false
+                if (selected != themeMode) {
+                    themeMode = selected
+                    container.updateThemeMode(selected)
+                }
+            },
+            onDismiss = { themeDialogOpen = false },
+        )
+    }
+}
+
+@StringRes
+private fun themeModeLabelRes(mode: ThemeMode): Int = when (mode) {
+    ThemeMode.SYSTEM -> R.string.settings_theme_system
+    ThemeMode.LIGHT -> R.string.settings_theme_light
+    ThemeMode.DARK -> R.string.settings_theme_dark
+}
+
+@Composable
+private fun AppearanceSettingRow(
+    label: String,
+    value: String,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun SingleChoiceDialog(
+    title: String,
+    options: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                options.forEachIndexed { index, label ->
+                    val selected = index == selectedIndex
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .selectable(
+                                selected = selected,
+                                role = Role.RadioButton,
+                                onClick = { onSelect(index) },
+                            )
+                            .padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = selected, onClick = null)
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.padding(start = 8.dp),
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
 }
 
 @Composable

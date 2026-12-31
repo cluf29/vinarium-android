@@ -1,0 +1,1 @@
+New Appearance settings: choose the app language (System, Français, English, Deutsch, Italiano, Español) and the theme (System, Light or Dark) right in Settings. Both apply immediately.

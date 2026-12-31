@@ -1,0 +1,1 @@
+Nuove impostazioni Aspetto: scegli la lingua dell'app (Sistema, Français, English, Deutsch, Italiano, Español) e il tema (Sistema, Chiaro o Scuro) direttamente nelle Impostazioni. Entrambi si applicano subito.

@@ -7,7 +7,10 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import ch.cluf.vinarium.data.sync.SyncScheduler
+import ch.cluf.vinarium.settings.AppLocale
+import ch.cluf.vinarium.settings.isDarkTheme
 import ch.cluf.vinarium.ui.VinariumAppRoot
 import ch.cluf.vinarium.ui.theme.VinariumTheme
 
@@ -17,12 +20,17 @@ class MainActivity : ComponentActivity() {
     @Volatile
     private var networkWasLost = false
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocale.wrapContext(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val container = AppContainer.get(this)
         setContent {
-            VinariumTheme {
+            val themeMode = container.themeMode
+            VinariumTheme(darkTheme = themeMode.isDarkTheme(isSystemInDarkTheme())) {
                 VinariumAppRoot(container)
             }
         }

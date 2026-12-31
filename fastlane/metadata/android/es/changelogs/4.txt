@@ -1,0 +1,1 @@
+Nuevos ajustes de Apariencia: elige el idioma de la app (Sistema, Français, English, Deutsch, Italiano, Español) y el tema (Sistema, Claro u Oscuro) directamente en Ajustes. Ambos se aplican al instante.

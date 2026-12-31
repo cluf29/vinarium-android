@@ -1,0 +1,1 @@
+Nouveaux réglages Apparence : choisissez la langue de l'app (Système, Français, English, Deutsch, Italiano, Español) et le thème (Système, Clair ou Sombre) directement dans Réglages. Les deux s'appliquent immédiatement.

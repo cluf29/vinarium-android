@@ -1,0 +1,1 @@
+Neue Einstellungen unter Darstellung: Sprache der App (System, Français, English, Deutsch, Italiano, Español) und Design (System, Hell oder Dunkel) direkt in den Einstellungen wählen. Beides gilt sofort.

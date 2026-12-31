@@ -4,7 +4,8 @@ import android.content.Context
 
 /**
  * App preferences stored in SharedPreferences:
- * `nextcloudUrl`, `login`, `appPassword`, `linked`, `syncCursor`, `lastSyncAt`.
+ * `nextcloudUrl`, `login`, `appPassword`, `linked`, `syncCursor`, `lastSyncAt`,
+ * `themeMode`, `language`.
  * No secret is ever logged or exported.
  */
 class AppPrefs(context: Context) {
@@ -38,6 +39,20 @@ class AppPrefs(context: Context) {
         get() = prefs.getBoolean(KEY_LINKED, false)
         set(value) {
             prefs.edit().putBoolean(KEY_LINKED, value).apply()
+        }
+
+    /** User-selected appearance theme (default: follow system). */
+    var themeMode: ThemeMode
+        get() = ThemeModePreferences.resolve(prefs.getString(KEY_THEME_MODE, null))
+        set(value) {
+            prefs.edit().putString(KEY_THEME_MODE, value.name).apply()
+        }
+
+    /** User-selected interface language (default: follow system). */
+    var language: AppLanguage
+        get() = AppLanguagePreferences.resolve(prefs.getString(KEY_LANGUAGE, null))
+        set(value) {
+            prefs.edit().putString(KEY_LANGUAGE, value.name).apply()
         }
 
     /** Last sync sequence number applied from the server (0 = none yet). */
@@ -84,5 +99,7 @@ class AppPrefs(context: Context) {
         const val KEY_LINKED = "linked"
         const val KEY_SYNC_CURSOR = "sync_cursor"
         const val KEY_LAST_SYNC_AT = "last_sync_at"
+        const val KEY_THEME_MODE = "theme_mode"
+        const val KEY_LANGUAGE = "app_language"
     }
 }

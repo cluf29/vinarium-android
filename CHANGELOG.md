@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-31
+
+### Added
+
+- **In-app language selector**: choose System, Français, English, Deutsch,
+  Italiano or Español in Settings → Appearance. On Android 13+ it uses the
+  platform per-app locale; on older versions the language is applied
+  immediately. System follows the Android system language (French default).
+- **Theme selector**: choose System, Light or Dark in Settings → Appearance.
+  The choice is saved and applied immediately.
+
 ## [1.0.0] - 2026-12-31
 
 First stable release. Includes everything from 0.1.0 and 0.2.0 (standalone
