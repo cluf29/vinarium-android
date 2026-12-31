@@ -60,7 +60,9 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import ch.cluf.vinarium.AppContainer
 import ch.cluf.vinarium.R
+import ch.cluf.vinarium.core.Validation
 import ch.cluf.vinarium.data.model.WineWithProducer
+import ch.cluf.vinarium.data.net.OpenFoodFactsResult
 import ch.cluf.vinarium.ui.AppNav
 import ch.cluf.vinarium.ui.Dest
 import ch.cluf.vinarium.ui.components.SecondaryScaffold
@@ -82,6 +84,13 @@ private data class ScanLookup(
     val code: String,
     val matches: List<WineWithProducer>,
 )
+
+private enum class OnlineLookupState {
+    IDLE,
+    LOADING,
+    NOT_FOUND,
+    ERROR,
+}
 
 class BarcodeAnalyzer(private val onDetected: (String) -> Unit) : ImageAnalysis.Analyzer {
     private val reader = MultiFormatReader().apply {
@@ -187,11 +196,18 @@ fun ScanScreen(container: AppContainer, nav: AppNav) {
     var paused by remember { mutableStateOf(false) }
     var busyLookup by remember { mutableStateOf(false) }
     var scanResult by remember { mutableStateOf<ScanLookup?>(null) }
+    var onlineState by remember { mutableStateOf(OnlineLookupState.IDLE) }
     var manualCode by remember { mutableStateOf("") }
     var cameraError by remember { mutableStateOf<String?>(null) }
 
     val genericError = stringResource(R.string.error_generic)
     val emptyCodeMsg = stringResource(R.string.scan_empty_code)
+
+    fun closeResult() {
+        scanResult = null
+        paused = false
+        onlineState = OnlineLookupState.IDLE
+    }
 
     fun lookupCode(code: String) {
         val clean = code.trim()
@@ -210,7 +226,28 @@ fun ScanScreen(container: AppContainer, nav: AppNav) {
                 }
             }
             busyLookup = false
+            onlineState = OnlineLookupState.IDLE
             scanResult = ScanLookup(clean, found)
+        }
+    }
+
+    fun lookupOnline(code: String) {
+        if (onlineState == OnlineLookupState.LOADING) return
+        if (!Validation.isLookupableBarcode(code)) return
+        val pending = scanResult ?: return
+        onlineState = OnlineLookupState.LOADING
+        scope.launch {
+            val outcome = withContext(Dispatchers.IO) { container.openFoodFacts.lookup(code) }
+            if (scanResult !== pending) return@launch
+            when (outcome) {
+                is OpenFoodFactsResult.Found -> {
+                    closeResult()
+                    nav.push(Dest.AddWizard(barcode = code, lookup = outcome.product))
+                }
+                OpenFoodFactsResult.NotFound -> onlineState = OnlineLookupState.NOT_FOUND
+                OpenFoodFactsResult.InvalidCode -> onlineState = OnlineLookupState.ERROR
+                OpenFoodFactsResult.Failed -> onlineState = OnlineLookupState.ERROR
+            }
         }
     }
 
@@ -363,37 +400,65 @@ fun ScanScreen(container: AppContainer, nav: AppNav) {
     val result = scanResult
     if (result != null) {
         if (result.matches.isEmpty()) {
+            val canLookupOnline = Validation.isLookupableBarcode(result.code)
             AlertDialog(
-                onDismissRequest = {
-                    scanResult = null
-                    paused = false
-                },
+                onDismissRequest = { closeResult() },
                 title = { Text(stringResource(R.string.scan_not_found_title)) },
-                text = { Text(stringResource(R.string.scan_not_found_body, result.code)) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.scan_not_found_body, result.code))
+                        when (onlineState) {
+                            OnlineLookupState.NOT_FOUND -> Text(
+                                text = stringResource(R.string.scan_online_not_found),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                            OnlineLookupState.ERROR -> Text(
+                                text = stringResource(R.string.scan_online_error),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                            else -> Unit
+                        }
+                        if (!canLookupOnline) {
+                            Text(
+                                text = stringResource(R.string.scan_online_unsupported_code),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        TextButton(
+                            onClick = { lookupOnline(result.code) },
+                            enabled = canLookupOnline && onlineState != OnlineLookupState.LOADING,
+                        ) {
+                            Text(
+                                stringResource(
+                                    if (onlineState == OnlineLookupState.LOADING) {
+                                        R.string.scan_online_searching
+                                    } else {
+                                        R.string.scan_online_search
+                                    },
+                                ),
+                            )
+                        }
+                    }
+                },
                 confirmButton = {
                     TextButton(onClick = {
-                        scanResult = null
-                        paused = false
+                        closeResult()
                         nav.push(Dest.AddWizard(barcode = result.code))
                     }) {
                         Text(stringResource(R.string.scan_add_with_code))
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = {
-                        scanResult = null
-                        paused = false
-                    }) {
+                    TextButton(onClick = { closeResult() }) {
                         Text(stringResource(R.string.scan_continue))
                     }
                 },
             )
         } else {
             AlertDialog(
-                onDismissRequest = {
-                    scanResult = null
-                    paused = false
-                },
+                onDismissRequest = { closeResult() },
                 title = { Text(stringResource(R.string.scan_found_title, result.code)) },
                 text = {
                     Column(
@@ -425,15 +490,13 @@ fun ScanScreen(container: AppContainer, nav: AppNav) {
                                 }
                                 Row(horizontalArrangement = Arrangement.End) {
                                     TextButton(onClick = {
-                                        scanResult = null
-                                        paused = false
+                                        closeResult()
                                         nav.push(Dest.WineDetail(item.wine.id))
                                     }) {
                                         Text(stringResource(R.string.scan_wine_details))
                                     }
                                     TextButton(onClick = {
-                                        scanResult = null
-                                        paused = false
+                                        closeResult()
                                         nav.push(
                                             Dest.AddWizard(
                                                 barcode = result.code,
@@ -449,10 +512,7 @@ fun ScanScreen(container: AppContainer, nav: AppNav) {
                     }
                 },
                 confirmButton = {
-                    TextButton(onClick = {
-                        scanResult = null
-                        paused = false
-                    }) {
+                    TextButton(onClick = { closeResult() }) {
                         Text(stringResource(R.string.scan_continue))
                     }
                 },

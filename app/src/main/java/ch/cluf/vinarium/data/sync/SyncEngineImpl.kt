@@ -103,20 +103,36 @@ class SyncEngineImpl(
     override suspend fun syncNow(): SyncResult = withContext(Dispatchers.IO) {
         syncMutex.withLock {
             if (!prefs.linked) {
-                return@withLock SyncResult(false, message = "Not linked to Nextcloud")
+                return@withLock SyncResult(
+                    ok = false,
+                    message = "Not linked to Nextcloud",
+                    failure = SyncFailureKind.NOT_LINKED,
+                )
             }
             if (!prefs.isConfigured) {
-                return@withLock SyncResult(false, message = "Nextcloud credentials missing")
+                return@withLock SyncResult(
+                    ok = false,
+                    message = "Nextcloud credentials missing",
+                    failure = SyncFailureKind.NOT_LINKED,
+                )
             }
             val client = try {
                 clientFromPrefs()
             } catch (e: Exception) {
-                return@withLock SyncResult(false, message = e.message ?: "Invalid Nextcloud configuration")
+                return@withLock SyncResult(
+                    ok = false,
+                    message = e.message ?: "Invalid Nextcloud configuration",
+                    failure = SyncFailureKind.PERMANENT,
+                )
             }
             try {
                 runSync(client)
             } catch (e: Exception) {
-                SyncResult(false, message = e.message ?: e.javaClass.simpleName)
+                SyncResult(
+                    ok = false,
+                    message = e.message ?: e.javaClass.simpleName,
+                    failure = SyncErrors.failureKindFor(e),
+                )
             }
         }
     }
@@ -250,6 +266,7 @@ class SyncEngineImpl(
                 conflicts = pull1.conflicts,
                 downloadedPhotos = pull1.downloadedPhotos,
                 message = pull1.message,
+                failure = pull1.failure,
             )
         }
         pull1.message?.let(messages::add)
@@ -267,6 +284,14 @@ class SyncEngineImpl(
         if (ok) {
             prefs.lastSyncAt = Dates.formatTimestamp()
         }
+        val pull2Failure = pull2?.takeIf { !it.ok }?.failure
+        val failure = when {
+            ok -> SyncFailureKind.NONE
+            push.aborted -> push.failure
+            pull2Failure != null -> pull2Failure
+            push.failure != SyncFailureKind.NONE -> push.failure
+            else -> SyncFailureKind.PERMANENT
+        }
         return SyncResult(
             ok = ok,
             pulled = pull1.pulled + (pull2?.pulled ?: 0),
@@ -274,6 +299,7 @@ class SyncEngineImpl(
             conflicts = pull1.conflicts + (pull2?.conflicts ?: 0),
             downloadedPhotos = pull1.downloadedPhotos + (pull2?.downloadedPhotos ?: 0),
             message = if (messages.isEmpty()) null else messages.joinToString("; "),
+            failure = failure,
         )
     }
 

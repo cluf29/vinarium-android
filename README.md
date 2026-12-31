@@ -2,11 +2,14 @@
 
 Standalone Android wine cellar manager: inventory, storage layout, tasting
 journal and photos — usable fully offline, with an optional link to a
-Nextcloud instance running the Vinarium app.
+Nextcloud instance running the Vinarium app and an optional on-demand
+Open Food Facts barcode lookup.
 
-The app is **local-first**: in standalone mode it needs no account and makes
-no network requests. No ads, no analytics, no tracking. Android backup is
-disabled. Open source under **AGPL-3.0-only**.
+The app is **local-first**: it needs no account and makes no network request
+on its own. The only network features are the optional Nextcloud link and an
+explicit Open Food Facts lookup from the scan screen; see
+[`docs/privacy.md`](docs/privacy.md). No ads, no analytics, no tracking.
+Android backup is disabled. Open source under **AGPL-3.0-only**.
 
 ## Features (v1)
 
@@ -17,8 +20,10 @@ disabled. Open source under **AGPL-3.0-only**.
   or delete a bottle.
 - **Tasting journal**: date, rating from 0.5 to 10, notes, occasion,
   companions and "would buy again".
-- **Local EAN barcode scanning** with the camera (CameraX + ZXing, no
-  external lookup).
+- **Local EAN barcode scanning** with the camera (CameraX + ZXing) to find a
+  wine in your cellar, plus an explicit **Search online** button when an
+  unknown code is scanned (sends only the barcode to Open Food Facts over
+  HTTPS to prefill name, brand and suggested colour; never automatic).
 - **Photos**: label photos (front and back) and tasting photos, stored in the
   app's private files.
 - **Optional Nextcloud synchronization** with the Nextcloud Vinarium app:
@@ -32,7 +37,8 @@ disabled. Open source under **AGPL-3.0-only**.
 
 A single Gradle module `app`, Kotlin + Jetpack Compose (Material 3), local
 SQLite via `SQLiteOpenHelper`, `HttpURLConnection` + `org.json` for the
-optional Nextcloud sync, CameraX + ZXing core for scanning.
+optional Nextcloud sync and Open Food Facts lookup, CameraX + ZXing core for
+scanning.
 
 ```
 app/src/main/java/ch/cluf/vinarium/
@@ -42,6 +48,7 @@ app/src/main/java/ch/cluf/vinarium/
 ├── data/model/                  entities, enums, inputs, views
 ├── data/db/                     SQLiteOpenHelper, mappers, sync helpers
 ├── data/outbox/                 outbox operations and JSON payloads
+├── data/net/                    HTTP clients (Nextcloud sync, Open Food Facts lookup)
 ├── data/photo/                  local photo storage
 ├── data/repo/                   VinariumRepository (high-level API for the UI)
 ├── data/sync/                   Nextcloud sync engine
@@ -102,8 +109,10 @@ for guidelines and review criteria.
 
 ## Security
 
-Vinarium collects no data and stays offline unless you explicitly link it to
-your own Nextcloud server. To report a vulnerability, see
+Vinarium collects no data and makes no network request on its own. It only
+contacts your own Nextcloud server after you link it, or Open Food Facts when
+you explicitly ask to look up a barcode (see
+[`docs/privacy.md`](docs/privacy.md)). To report a vulnerability, see
 [`SECURITY.md`](SECURITY.md). Dependencies are scanned by `osv-scanner` in
 CI; the maintainer checklist is in
 [`docs/security-audit.md`](docs/security-audit.md).

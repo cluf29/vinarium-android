@@ -245,6 +245,7 @@ fun LabelPhotoEditor(
     onMessage: (String) -> Unit,
     modifier: Modifier = Modifier,
     onPhotoChanged: (() -> Unit)? = null,
+    refreshKey: Int = 0,
 ) {
     val scope = rememberCoroutineScope()
     var file by remember { mutableStateOf<File?>(null) }
@@ -259,7 +260,7 @@ fun LabelPhotoEditor(
     )
     val photoDesc = stringResource(R.string.cd_photo)
 
-    LaunchedEffect(vintageId, side, reloadKey) {
+    LaunchedEffect(vintageId, side, reloadKey, refreshKey) {
         file = withContext(Dispatchers.IO) { repository.vintagePhotoFile(vintageId, side) }
     }
 

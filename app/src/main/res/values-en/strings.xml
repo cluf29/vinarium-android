@@ -195,6 +195,10 @@
     <string name="add_success_title">Purchase saved</string>
     <string name="add_success_body">%1$d bottle(s) added to your cellar, parked until placed.</string>
     <string name="add_photos_hint">Add a label photo (optional).</string>
+    <string name="add_photo_off_attribution">Photo: Open Food Facts (CC BY-SA)</string>
+    <string name="add_photo_off_action">Use the Open Food Facts photo</string>
+    <string name="add_photo_off_downloading">Downloading…</string>
+    <string name="add_photo_off_failed">Photo download failed</string>
     <string name="add_finished">Done</string>
     <string name="add_view_bottle">View bottle</string>
 
@@ -323,6 +327,11 @@
     <string name="scan_wine_details">Wine details</string>
     <string name="scan_empty_code">Enter a barcode</string>
     <string name="scan_camera_error">Camera unavailable: %1$s</string>
+    <string name="scan_online_search">Search online</string>
+    <string name="scan_online_searching">Searching…</string>
+    <string name="scan_online_not_found">Not found in Open Food Facts</string>
+    <string name="scan_online_error">Online lookup failed (offline or server unavailable)</string>
+    <string name="scan_online_unsupported_code">Online lookup unavailable for this code</string>
 
     <!-- Settings -->
     <string name="settings_title">Settings</string>
@@ -381,7 +390,7 @@
     <string name="settings_about_section">About</string>
     <string name="settings_about_version">Version %1$s</string>
     <string name="settings_about_license">AGPL-3.0 license</string>
-    <string name="settings_about_privacy">Your data stays on your device; the Nextcloud link is optional.</string>
+    <string name="settings_about_privacy">Your data stays on your device; Nextcloud sync and the Open Food Facts online lookup are optional and only run when you ask.</string>
 
     <!-- Editing -->
     <string name="edit_producer_new_title">New producer</string>

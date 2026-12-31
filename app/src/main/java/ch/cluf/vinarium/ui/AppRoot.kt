@@ -177,6 +177,7 @@ fun VinariumAppRoot(container: AppContainer) {
                         presetBarcode = dest.barcode,
                         presetVintageId = dest.vintageId,
                         presetWineId = dest.wineId,
+                        presetLookup = dest.lookup,
                     )
                     Dest.Scan -> ScanScreen(container = container, nav = nav)
                     is Dest.SlotPicker -> SlotPickerScreen(

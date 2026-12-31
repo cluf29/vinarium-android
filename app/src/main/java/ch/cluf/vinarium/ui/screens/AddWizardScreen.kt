@@ -22,6 +22,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -45,6 +46,7 @@ import ch.cluf.vinarium.data.model.VintageInput
 import ch.cluf.vinarium.data.model.Wine
 import ch.cluf.vinarium.data.model.WineColor
 import ch.cluf.vinarium.data.model.WineInput
+import ch.cluf.vinarium.data.net.OpenFoodFactsProduct
 import ch.cluf.vinarium.ui.AppNav
 import ch.cluf.vinarium.ui.Dest
 import ch.cluf.vinarium.ui.components.FormField
@@ -79,6 +81,7 @@ fun AddWizardScreen(
     presetBarcode: String?,
     presetVintageId: Long?,
     presetWineId: Long?,
+    presetLookup: OpenFoodFactsProduct? = null,
 ) {
     val repository = container.repository
     val scope = rememberCoroutineScope()
@@ -94,15 +97,15 @@ fun AddWizardScreen(
     var vintageId by remember { mutableStateOf<Long?>(null) }
 
     // New producer fields
-    var producerName by remember { mutableStateOf("") }
+    var producerName by remember { mutableStateOf(presetLookup?.producer.orEmpty()) }
     var producerCountry by remember { mutableStateOf("") }
     var producerRegion by remember { mutableStateOf("") }
     var producerWebsite by remember { mutableStateOf("") }
     var producerNotes by remember { mutableStateOf("") }
 
     // New wine fields
-    var wineName by remember { mutableStateOf("") }
-    var wineColor by remember { mutableStateOf(WineColor.RED) }
+    var wineName by remember { mutableStateOf(presetLookup?.name.orEmpty()) }
+    var wineColor by remember { mutableStateOf(presetLookup?.color ?: WineColor.RED) }
     var wineAppellation by remember { mutableStateOf("") }
     var wineBarcode by remember { mutableStateOf(presetBarcode.orEmpty()) }
     var wineNotes by remember { mutableStateOf("") }
@@ -132,6 +135,10 @@ fun AddWizardScreen(
     var savedVintageId by remember { mutableStateOf<Long?>(null) }
     var savedBottleId by remember { mutableStateOf<Long?>(null) }
     var savedBottleCount by remember { mutableStateOf(0) }
+    var offPhotoDownloading by remember { mutableStateOf(false) }
+    var offPhotoSaved by remember { mutableStateOf(false) }
+    var frontPhotoAdded by remember { mutableStateOf(false) }
+    var frontPhotoRefreshKey by remember { mutableIntStateOf(0) }
 
     val newProducerLabel = stringResource(R.string.add_new_producer)
     val newWineLabel = stringResource(R.string.add_new_wine)
@@ -145,6 +152,7 @@ fun AddWizardScreen(
     val drinkYearInvalid = stringResource(R.string.add_drink_year_invalid)
     val genericError = stringResource(R.string.error_generic)
     val savedMsg = stringResource(R.string.add_success_title)
+    val offPhotoFailed = stringResource(R.string.add_photo_off_failed)
 
     LaunchedEffect(Unit) {
         val init = withContext(Dispatchers.IO) {
@@ -171,6 +179,10 @@ fun AddWizardScreen(
         } else if (pw != null) {
             producerId = pw.producerId
             wineId = pw.id
+            vintageId = null
+        } else if (presetLookup != null) {
+            producerId = null
+            wineId = null
             vintageId = null
         } else {
             producerId = init.producers.firstOrNull()?.id
@@ -365,6 +377,7 @@ fun AddWizardScreen(
                             modifier = Modifier.fillMaxWidth().padding(12.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
+                            val offPhotoUrl = presetLookup?.imageUrl
                             Text(
                                 text = stringResource(R.string.add_section_photos),
                                 style = MaterialTheme.typography.titleMedium,
@@ -374,11 +387,69 @@ fun AddWizardScreen(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
+                            if (offPhotoUrl != null && (!frontPhotoAdded || offPhotoSaved)) {
+                                Text(
+                                    text = stringResource(R.string.add_photo_off_attribution),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                if (!offPhotoSaved) {
+                                    TextButton(
+                                        onClick = {
+                                            if (!offPhotoDownloading) {
+                                                offPhotoDownloading = true
+                                                scope.launch {
+                                                    val bytes = withContext(Dispatchers.IO) {
+                                                        container.openFoodFacts.downloadImage(offPhotoUrl)
+                                                    }
+                                                    if (bytes == null) {
+                                                        offPhotoDownloading = false
+                                                        nav.showMessage(offPhotoFailed)
+                                                        return@launch
+                                                    }
+                                                    try {
+                                                        withContext(Dispatchers.IO) {
+                                                            repository.saveVintagePhotoBytes(
+                                                                savedId,
+                                                                PhotoSide.FRONT,
+                                                                bytes,
+                                                            )
+                                                        }
+                                                        offPhotoSaved = true
+                                                        frontPhotoRefreshKey++
+                                                    } catch (t: Throwable) {
+                                                        nav.showMessage(t.message ?: offPhotoFailed)
+                                                    } finally {
+                                                        offPhotoDownloading = false
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        enabled = !offPhotoDownloading,
+                                        modifier = Modifier.heightIn(min = 48.dp),
+                                    ) {
+                                        Text(
+                                            stringResource(
+                                                if (offPhotoDownloading) {
+                                                    R.string.add_photo_off_downloading
+                                                } else {
+                                                    R.string.add_photo_off_action
+                                                },
+                                            ),
+                                        )
+                                    }
+                                }
+                            }
                             LabelPhotoEditor(
                                 repository = repository,
                                 vintageId = savedId,
                                 side = PhotoSide.FRONT,
                                 onMessage = { nav.showMessage(it) },
+                                refreshKey = frontPhotoRefreshKey,
+                                onPhotoChanged = {
+                                    frontPhotoAdded = true
+                                    offPhotoSaved = false
+                                },
                             )
                             LabelPhotoEditor(
                                 repository = repository,

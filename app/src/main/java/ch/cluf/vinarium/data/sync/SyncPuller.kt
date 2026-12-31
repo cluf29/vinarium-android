@@ -13,6 +13,7 @@ internal data class PullOutcome(
     val conflicts: Int = 0,
     val downloadedPhotos: Int = 0,
     val message: String? = null,
+    val failure: SyncFailureKind = SyncFailureKind.NONE,
 )
 
 /**
@@ -51,6 +52,7 @@ internal class SyncPuller(
                     conflicts = conflicts,
                     downloadedPhotos = downloadedPhotos,
                     message = appendWarnings("Pull interrompu : trop de pages", warnings),
+                    failure = SyncFailureKind.PERMANENT,
                 )
             }
             val previousSince = since
@@ -67,6 +69,7 @@ internal class SyncPuller(
                         "Pull impossible : ${e.message ?: e.javaClass.simpleName}",
                         warnings,
                     ),
+                    failure = SyncErrors.failureKindFor(e),
                 )
             }
 
@@ -105,6 +108,7 @@ internal class SyncPuller(
                     conflicts = conflicts,
                     downloadedPhotos = downloadedPhotos,
                     message = appendWarnings("Pull interrompu : curseur bloqué", warnings),
+                    failure = SyncFailureKind.PERMANENT,
                 )
             }
         }

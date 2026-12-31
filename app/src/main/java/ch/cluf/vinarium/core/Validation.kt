@@ -117,6 +117,17 @@ object Validation {
         }
     }
 
+    private val LOOKUP_BARCODE_LENGTHS = setOf(8, 12, 13, 14)
+
+    /**
+     * Whether [value] looks like an EAN-8, UPC-A, EAN-13 or ITF-14 barcode
+     * accepted by online lookups (digits only; no checksum check).
+     */
+    fun isLookupableBarcode(value: String?): Boolean {
+        val code = value?.trim().orEmpty()
+        return code.length in LOOKUP_BARCODE_LENGTHS && code.all { it in '0'..'9' }
+    }
+
     fun checkRating(rating: Double?, field: String = "rating") {
         if (rating == null) return
         if (rating.isNaN() || rating.isInfinite()) {

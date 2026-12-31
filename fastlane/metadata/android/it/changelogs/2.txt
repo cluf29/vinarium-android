@@ -1,0 +1,1 @@
+Sincronizzazione Nextcloud automatica: una volta collegata, l'app si sincronizza in background ogni ora quando la rete è disponibile, al ritorno in primo piano e al ritorno della rete, senza impostazioni. Ricerca online del codice a barre (Open Food Facts) su richiesta esplicita per codici sconosciuti. La modalità autonoma resta completamente offline.

@@ -1,0 +1,1 @@
+Sincronización automática con Nextcloud: una vez vinculada, la app se sincroniza en segundo plano cada hora cuando hay red, al volver al primer plano y al volver la conexión, sin ajustes. Búsqueda en línea de código de barras (Open Food Facts) a petición explícita para códigos desconocidos. El modo autónomo sigue totalmente sin conexión.

@@ -8,7 +8,9 @@ import ch.cluf.vinarium.data.model.VintageInput
 import ch.cluf.vinarium.data.model.WineColor
 import ch.cluf.vinarium.data.model.WineInput
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 
@@ -70,6 +72,26 @@ class ValidationTest {
         } catch (_: ValidationException) {
             // expected
         }
+    }
+
+    @Test
+    fun `lookupable barcode accepts numeric EAN UPC and ITF-14 lengths`() {
+        listOf(
+            "12345678",
+            "123456789012",
+            "7612345678901",
+            "12345678901234",
+            " 7612345678901 ",
+        ).forEach { assertTrue(it, Validation.isLookupableBarcode(it)) }
+        listOf(
+            null,
+            "",
+            "1234567",
+            "123456789",
+            "123456789012345",
+            "761234567890A",
+            "7612 3456 78901",
+        ).forEach { assertFalse(it.orEmpty(), Validation.isLookupableBarcode(it)) }
     }
 
     @Test

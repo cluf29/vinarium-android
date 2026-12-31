@@ -195,6 +195,10 @@
     <string name="add_success_title">Achat enregistré</string>
     <string name="add_success_body">%1$d bouteille(s) ajoutée(s) à votre cave, parkée(s) en attendant un emplacement.</string>
     <string name="add_photos_hint">Ajoutez une photo de l’étiquette (optionnel).</string>
+    <string name="add_photo_off_attribution">Photo : Open Food Facts (CC BY-SA)</string>
+    <string name="add_photo_off_action">Utiliser la photo Open Food Facts</string>
+    <string name="add_photo_off_downloading">Téléchargement…</string>
+    <string name="add_photo_off_failed">Téléchargement de la photo impossible</string>
     <string name="add_finished">Terminer</string>
     <string name="add_view_bottle">Voir la bouteille</string>
 
@@ -323,6 +327,11 @@
     <string name="scan_wine_details">Détails du vin</string>
     <string name="scan_empty_code">Saisissez un code-barres</string>
     <string name="scan_camera_error">Caméra indisponible : %1$s</string>
+    <string name="scan_online_search">Chercher en ligne</string>
+    <string name="scan_online_searching">Recherche…</string>
+    <string name="scan_online_not_found">Pas trouvé dans Open Food Facts</string>
+    <string name="scan_online_error">Recherche en ligne impossible (hors ligne ou serveur indisponible)</string>
+    <string name="scan_online_unsupported_code">Recherche en ligne indisponible pour ce code</string>
 
     <!-- Settings -->
     <string name="settings_title">Réglages</string>
@@ -381,7 +390,7 @@
     <string name="settings_about_section">À propos</string>
     <string name="settings_about_version">Version %1$s</string>
     <string name="settings_about_license">Licence AGPL-3.0</string>
-    <string name="settings_about_privacy">Vos données restent sur votre appareil ; la liaison Nextcloud est optionnelle.</string>
+    <string name="settings_about_privacy">Vos données restent sur votre appareil ; la liaison Nextcloud et la recherche en ligne Open Food Facts sont optionnelles et ne s’utilisent que sur votre demande.</string>
 
     <!-- Editing -->
     <string name="edit_producer_new_title">Nouveau producteur</string>

@@ -31,6 +31,21 @@ enum class CompleteLinkMode {
     PUSH_LOCAL,
 }
 
+/** Why a sync run failed; drives the background worker retry policy. */
+enum class SyncFailureKind {
+    /** No failure. */
+    NONE,
+
+    /** Not linked or credentials missing: nothing to do, no network call was made. */
+    NOT_LINKED,
+
+    /** Network/IO error or HTTP 5xx: safe to retry later. */
+    RETRYABLE,
+
+    /** Definitive failure (HTTP 4xx, invalid data, rejected operations). */
+    PERMANENT,
+}
+
 /** Outcome of a link or sync run. */
 data class SyncResult(
     val ok: Boolean,
@@ -39,6 +54,7 @@ data class SyncResult(
     val conflicts: Int = 0,
     val downloadedPhotos: Int = 0,
     val message: String? = null,
+    val failure: SyncFailureKind = SyncFailureKind.NONE,
 )
 
 /**

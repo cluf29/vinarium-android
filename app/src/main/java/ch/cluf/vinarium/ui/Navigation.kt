@@ -1,5 +1,7 @@
 package ch.cluf.vinarium.ui
 
+import ch.cluf.vinarium.data.net.OpenFoodFactsProduct
+
 enum class MainTab {
     INVENTORY,
     CELLAR,
@@ -13,6 +15,7 @@ sealed interface Dest {
         val barcode: String? = null,
         val vintageId: Long? = null,
         val wineId: Long? = null,
+        val lookup: OpenFoodFactsProduct? = null,
     ) : Dest
     data object Scan : Dest
     data class SlotPicker(val bottleId: Long) : Dest

@@ -1,0 +1,1 @@
+Automatic Nextcloud sync: once linked, the app syncs in the background every hour when a network is available, when it comes to the foreground and when the network returns — no setting needed. Optional online barcode lookup (Open Food Facts) on explicit request for unknown codes, prefilling name and brand. Standalone mode stays fully offline.

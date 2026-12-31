@@ -51,6 +51,7 @@ import ch.cluf.vinarium.data.sync.CompleteLinkMode
 import ch.cluf.vinarium.data.sync.ConnectionTest
 import ch.cluf.vinarium.data.sync.LoginCredentials
 import ch.cluf.vinarium.data.sync.SyncResult
+import ch.cluf.vinarium.data.sync.SyncScheduler
 import ch.cluf.vinarium.ui.AppNav
 import ch.cluf.vinarium.ui.components.ConfirmDialog
 import ch.cluf.vinarium.ui.components.DangerButton
@@ -157,6 +158,7 @@ fun SettingsScreen(container: AppContainer, nav: AppNav) {
                 linkResult = result
                 if (result.ok) {
                     withContext(Dispatchers.IO) { prefs.linked = true }
+                    SyncScheduler.schedulePeriodic(context)
                     linked = true
                     savedUrl = prefs.nextcloudUrl.orEmpty()
                     savedLogin = prefs.login.orEmpty()
@@ -338,6 +340,7 @@ fun SettingsScreen(container: AppContainer, nav: AppNav) {
                 // Unlink locally even if the engine reports an error.
             } finally {
                 withContext(Dispatchers.IO) { prefs.clearLink() }
+                SyncScheduler.cancel(context)
                 linked = false
                 savedUrl = ""
                 savedLogin = ""

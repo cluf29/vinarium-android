@@ -1,0 +1,1 @@
+Automatische Nextcloud-Synchronisierung: Nach der Verknüpfung synchronisiert die App im Hintergrund stündlich bei verfügbarem Netzwerk, beim Zurückkehren in den Vordergrund und wenn das Netzwerk zurückkommt – ohne Einstellung. Optionale Online-Barcode-Suche (Open Food Facts) auf ausdrückliche Anfrage bei unbekannten Codes. Der Standalone-Modus bleibt vollständig offline.

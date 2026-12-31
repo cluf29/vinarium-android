@@ -40,11 +40,13 @@ the latest release (GitHub Releases, Obtainium or F-Droid) to stay supported.
 
 ## Scope
 
-- Vinarium is a **local-first** Android app. In standalone mode it makes no
-  network requests: no account, no ads, no analytics, no tracking, no data
-  collected or transmitted.
-- The `INTERNET` permission is declared only for the **optional** Nextcloud
-  link that the user configures explicitly. Network traffic uses HTTPS only
+- Vinarium is a **local-first** Android app. It makes no network request on
+  its own: no account, no ads, no analytics, no tracking, no data collected or
+  transmitted. Two optional features run only on explicit user action: the
+  Nextcloud link and an Open Food Facts barcode lookup (which sends only the
+  scanned barcode over HTTPS); see [`docs/privacy.md`](docs/privacy.md).
+- The `INTERNET` permission is declared for the **optional** Nextcloud link
+  and the explicit Open Food Facts lookup. Network traffic uses HTTPS only
   (`usesCleartextTraffic=false`). Nextcloud credentials (URL, login, app
   password) are kept in the app's private `SharedPreferences`
   (`MODE_PRIVATE`), never logged, and cleared when the link is removed.

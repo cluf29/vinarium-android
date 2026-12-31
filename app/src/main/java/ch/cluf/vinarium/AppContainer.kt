@@ -3,6 +3,7 @@ package ch.cluf.vinarium
 import android.content.Context
 import ch.cluf.vinarium.data.db.SyncDao
 import ch.cluf.vinarium.data.db.VinariumDb
+import ch.cluf.vinarium.data.net.OpenFoodFactsClient
 import ch.cluf.vinarium.data.photo.PhotoStore
 import ch.cluf.vinarium.data.repo.VinariumRepository
 import ch.cluf.vinarium.data.sync.SyncEngine
@@ -23,6 +24,7 @@ class AppContainer private constructor(context: Context) {
     val photoStore: PhotoStore = PhotoStore(appContext)
     val syncDao: SyncDao = SyncDao(db)
     val repository: VinariumRepository = VinariumRepository(db, prefs, photoStore)
+    val openFoodFacts: OpenFoodFactsClient = OpenFoodFactsClient()
 
     /** Sync facade backed by the real Nextcloud sync engine. */
     val syncEngine: SyncEngine = SyncEngineImpl(prefs, syncDao, repository, photoStore)

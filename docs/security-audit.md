@@ -39,9 +39,14 @@ handled privately as described in [`SECURITY.md`](../SECURITY.md).
 ## 2. Android manifest and permissions
 
 - [ ] `app/src/main/AndroidManifest.xml` declares only the expected
-      permissions: `INTERNET` (optional Nextcloud link only) and `CAMERA`
-      (local barcode scan and photos). **No location, storage, contacts,
-      notification or foreground-service permission.**
+      permissions: `INTERNET` (optional Nextcloud link and explicit Open Food
+      Facts barcode lookup) and `CAMERA`
+      (local barcode scan and photos). **No location, storage, contacts or
+      notification permission.** Expected from the WorkManager library
+      manifest (background Nextcloud sync): `ACCESS_NETWORK_STATE`,
+      `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED` and `FOREGROUND_SERVICE`; no
+      notification permission is merged and no foreground service is started
+      by the app.
 - [ ] Inspect the permissions of a freshly built APK to catch permissions
       merged from dependencies:
       ```bash
@@ -58,14 +63,17 @@ handled privately as described in [`SECURITY.md`](../SECURITY.md).
 
 ## 3. Code, data and secrets review
 
-- [ ] Standalone mode makes **no network request**: every network call is
-      reachable only when the user explicitly linked a Nextcloud server, and
-      the target URL must be HTTPS (`usesCleartextTraffic=false`).
+- [ ] The app makes **no network request on its own**: network calls are
+      reachable only after an explicit user action — linking a Nextcloud
+      server (sync client), or pressing "Search online" / "Use the Open Food
+      Facts photo" in the scan flow (Open Food Facts client, HTTPS only,
+      barcode and product image only). Target URLs must be HTTPS
+      (`usesCleartextTraffic=false`).
       ```bash
       git grep -nE 'HttpURLConnection|URL\(|Socket|WebView' app/src/main
       ```
-      Review every hit: expected only in the sync client; no WebView, ads,
-      analytics or crash reporter.
+      Review every hit: expected only in the sync client and the Open Food
+      Facts client; no WebView, ads, analytics or crash reporter.
 - [ ] Nextcloud credentials (URL, login, app password) stay in private
       `SharedPreferences` (`MODE_PRIVATE`), are never logged and are cleared
       when unlinking. Check that no log statement prints credentials, tokens,

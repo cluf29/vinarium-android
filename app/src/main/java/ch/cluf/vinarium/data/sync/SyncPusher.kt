@@ -15,6 +15,7 @@ internal data class PushOutcome(
     val rejected: Int = 0,
     val aborted: Boolean = false,
     val message: String? = null,
+    val failure: SyncFailureKind = SyncFailureKind.NONE,
 )
 
 /**
@@ -85,6 +86,7 @@ internal class SyncPusher(
                         rejected = rejected,
                         aborted = true,
                         message = combineMessages(head, errors, rejected),
+                        failure = SyncErrors.failureKindFor(e),
                     )
                 }
             } catch (e: IOException) {
@@ -96,6 +98,7 @@ internal class SyncPusher(
                     rejected = rejected,
                     aborted = true,
                     message = combineMessages(head, errors, rejected),
+                    failure = SyncFailureKind.RETRYABLE,
                 )
             }
         }
@@ -106,6 +109,7 @@ internal class SyncPusher(
             rejected = rejected,
             aborted = false,
             message = rejectedMessage(errors, rejected),
+            failure = if (rejected > 0) SyncFailureKind.PERMANENT else SyncFailureKind.NONE,
         )
     }
 

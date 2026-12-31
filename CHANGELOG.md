@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-31
+
+### Added
+
+- **Optional online barcode lookup (Open Food Facts)**: when a scanned code is
+  unknown in the cellar, an explicit "Search online" button queries Open Food
+  Facts over HTTPS with the barcode only and prefills the add form (name,
+  brand, suggested colour). Never called automatically; manual entry always
+  remains available. An Open Food Facts front-label photo can optionally be
+  downloaded (CC BY-SA) after a separate explicit action. See
+  `docs/privacy.md`.
+- **Automatic Nextcloud sync**: once linked, the app syncs in the background
+  every hour while a network is connected, when it comes to the foreground
+  and when the network comes back. No new setting and no notification; manual
+  sync remains available. Standalone mode never touches the network.
+
 ## [0.1.0] - 2026-12-31
 
 ### Added
