@@ -1,0 +1,1 @@
+Gestion de cave à vin hors ligne, sync Nextcloud en option

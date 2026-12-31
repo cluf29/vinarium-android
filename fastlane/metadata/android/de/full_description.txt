@@ -1,0 +1,13 @@
+Vinarium ist eine eigenständige Android-App zur Verwaltung Ihres Weinkellers: Behalten Sie den Überblick über Ihre Flaschen zu Hause – ohne Konto und ohne Server. Wenn Sie die Vinarium-App bereits auf Ihrem Nextcloud betreiben, können Sie die App optional damit verbinden.
+
+• Vollständiges Inventar: Erzeuger, Wein, Jahrgang, Einkauf und einzelne Flaschen
+• Kelleraufbau wie in der Nextcloud-App Vinarium: Keller, Regal, Fach, Ebene und Platz (fünf Ebenen), mit Verschieben und Tauschen von Flaschen
+• Flaschenstatus: im Keller, geparkt, getrunken, verschenkt oder verloren
+• Verkostungsjournal: Datum, Bewertung von 0,5 bis 10, Notizen, Anlass, Begleitung und „wieder kaufen“
+• Lokales Scannen von EAN-Barcodes mit der Kamera (CameraX + ZXing, kein externer Dienst)
+• Fotos von Etiketten (Vorder- und Rückseite) und Verkostungen
+• Optionale Nextcloud-Synchronisierung: Im eigenständigen Modus stellt die App keine Netzwerkanfragen; im verbundenen Modus speichert sie lokal offline und synchronisiert über HTTPS mit Ihrem Nextcloud-Vinarium per App-Passwort
+
+Ihre Daten bleiben auf Ihrem Telefon. Keine Werbung, keine Analyse, kein Konto, kein Tracking, Android-Sicherung deaktiviert. Die Internet-Berechtigung wird nur genutzt, wenn Sie die App ausdrücklich mit Ihrem eigenen Nextcloud-Server verbinden.
+
+Sprachen: Französisch (Standard) und Englisch. Freie Software unter AGPL-3.0-only.

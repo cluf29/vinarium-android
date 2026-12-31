@@ -1,0 +1,41 @@
+# Gradle / build
+.gradle/
+.kotlin/
+build/
+/app/build/
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+
+# Signing — never in the repository (keystore stays on the laptop)
+*.keystore
+*.jks
+*.p12
+*.pfx
+keystore.properties
+key.properties
+
+# Artifacts
+*.apk
+*.aab
+
+# Secrets / sensitive data (defence in depth, do not commit)
+.env*
+*.pem
+*.key
+*.kdbx
+id_*
+secrets/
+99-sensitive/
+*.sql
+*.dump
+*.bak
+*.log
+credentials*
+/dist/

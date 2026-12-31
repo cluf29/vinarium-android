@@ -1,0 +1,409 @@
+<resources>
+    <string name="app_name">Vinarium</string>
+    <string name="placeholder_title">Your wine cellar</string>
+    <string name="placeholder_body">Local cellar management, ready to grow.</string>
+
+    <!-- Navigation -->
+    <string name="nav_inventory">Inventory</string>
+    <string name="nav_cellar">Cellar</string>
+    <string name="nav_tastings">Tastings</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Common actions -->
+    <string name="action_back">Back</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_confirm">Confirm</string>
+    <string name="action_close">Close</string>
+    <string name="action_add">Add</string>
+    <string name="action_scan">Scan</string>
+    <string name="action_search">Search</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_continue">Continue</string>
+    <string name="action_move">Move</string>
+    <string name="action_rename">Rename</string>
+    <string name="action_configure">Reconfigure</string>
+    <string name="action_place">Place</string>
+    <string name="action_up">Move up</string>
+    <string name="action_down">Move down</string>
+    <string name="action_done">Done</string>
+    <string name="action_view">View</string>
+    <string name="action_edit_wine">Edit wine</string>
+    <string name="action_edit_producer">Edit producer</string>
+    <string name="action_edit_vintage">Edit vintage</string>
+    <string name="action_add_purchase">Add a purchase</string>
+    <string name="action_add_tasting">Add a tasting</string>
+    <string name="action_take_photo">Take a photo</string>
+    <string name="action_pick_gallery">Gallery</string>
+    <string name="action_delete_photo">Delete photo</string>
+    <string name="action_camera_permission">Allow camera</string>
+
+    <!-- Content descriptions -->
+    <string name="cd_photo">Photo</string>
+    <string name="cd_wine_color">Wine colour</string>
+    <string name="cd_sort">Sort</string>
+
+    <!-- Generic errors -->
+    <string name="error_generic">Something went wrong</string>
+    <string name="error_camera_permission">Camera permission denied</string>
+    <string name="error_date_invalid">Invalid date or time (format YYYY-MM-DD and HH:MM)</string>
+
+    <!-- Common labels -->
+    <string name="label_wine">Wine</string>
+    <string name="label_producer">Producer</string>
+    <string name="label_vintage">Vintage</string>
+    <string name="label_year">Year</string>
+    <string name="label_color">Colour</string>
+    <string name="label_appellation">Appellation</string>
+    <string name="label_sweetness">Sweetness</string>
+    <string name="label_alcohol">Alcohol (%)</string>
+    <string name="label_grapes">Grape varieties</string>
+    <string name="label_drink_from">Drink from</string>
+    <string name="label_drink_until">Drink until</string>
+    <string name="label_external_rating">External rating</string>
+    <string name="label_external_rating_source">Rating source</string>
+    <string name="label_description">Description</string>
+    <string name="label_reference_url">Reference link</string>
+    <string name="label_notes">Notes</string>
+    <string name="label_country">Country</string>
+    <string name="label_region">Region</string>
+    <string name="label_website">Website</string>
+    <string name="label_barcode">Barcode</string>
+    <string name="label_name">Name</string>
+    <string name="label_purchase_date">Purchase date</string>
+    <string name="label_vendor">Vendor</string>
+    <string name="label_unit_price">Unit price</string>
+    <string name="label_currency">Currency</string>
+    <string name="label_quantity">Quantity</string>
+    <string name="label_bottle_size">Size</string>
+    <string name="label_tasting_date">Date</string>
+    <string name="label_tasting_time">Time</string>
+    <string name="label_rating">Rating</string>
+    <string name="label_occasion">Occasion</string>
+    <string name="label_companions">Companions</string>
+    <string name="label_would_rebuy">Would buy again</string>
+    <string name="label_notes_tasting">Tasting notes</string>
+    <string name="label_yes">Yes</string>
+    <string name="label_no">No</string>
+    <string name="label_unspecified">Not specified</string>
+    <string name="label_optional">Optional</string>
+    <string name="field_date_format_hint">YYYY-MM-DD</string>
+    <string name="field_time_format_hint">HH:MM</string>
+    <string name="wine_producer_year">%1$s · %2$d</string>
+    <string name="rating_with_star">★ %1$s</string>
+    <string name="rating_value_format">%1$s / 10</string>
+    <string name="bottle_size_format">%1$d ml</string>
+    <string name="location_format">%1$s · %2$s · lvl %3$d %4$s %5$d</string>
+    <string name="drink_window_from_until">%1$d – %2$d</string>
+    <string name="drink_window_from">from %1$d</string>
+    <string name="drink_window_until">until %1$d</string>
+    <string name="drink_window_unknown">Not set</string>
+
+    <!-- Wine colours -->
+    <string name="color_red">Red</string>
+    <string name="color_white">White</string>
+    <string name="color_rose">Rosé</string>
+    <string name="color_sparkling">Sparkling</string>
+    <string name="color_dessert">Dessert</string>
+    <string name="color_fortified">Fortified</string>
+
+    <!-- Bottle statuses -->
+    <string name="status_in_storage">In cellar</string>
+    <string name="status_consumed">Drunk</string>
+    <string name="status_gifted">Gifted</string>
+    <string name="status_lost">Lost</string>
+    <string name="status_all">All</string>
+    <string name="bottle_parked">Parked</string>
+
+    <!-- Sweetness -->
+    <string name="sweetness_dry">Dry</string>
+    <string name="sweetness_off_dry">Off-dry</string>
+    <string name="sweetness_medium_sweet">Medium sweet</string>
+    <string name="sweetness_sweet">Sweet</string>
+
+    <!-- Slot rows -->
+    <string name="row_front">Front</string>
+    <string name="row_back">Back</string>
+
+    <!-- Drink window statuses -->
+    <string name="drink_too_young">Too young</string>
+    <string name="drink_now">Ready to drink</string>
+    <string name="drink_soon">Drink soon</string>
+    <string name="drink_past">Past window</string>
+
+    <!-- Inventory -->
+    <string name="inventory_title">Inventory</string>
+    <string name="inventory_catalog">Catalog</string>
+    <string name="inventory_stat_in_stock">In stock</string>
+    <string name="inventory_stat_soon">Drink soon</string>
+    <string name="inventory_stat_tastings">Tastings</string>
+    <string name="inventory_stat_avg">Avg rating</string>
+    <string name="inventory_search_hint">Search a wine, a producer…</string>
+    <string name="inventory_filter_all_colors">All colours</string>
+    <string name="inventory_drink_before">Drink before %1$d</string>
+    <string name="inventory_sort">Sort: %1$s</string>
+    <string name="inventory_empty_title">No bottles</string>
+    <string name="inventory_empty_body">Add your first bottle with the Add button.</string>
+    <string name="inventory_no_results_title">No results</string>
+    <string name="inventory_no_results_body">Change the search or the filters.</string>
+    <string name="sort_name">Name</string>
+    <string name="sort_producer">Producer</string>
+    <string name="sort_year_desc">Newest vintage first</string>
+    <string name="sort_year_asc">Oldest vintage first</string>
+    <string name="sort_recent_purchase">Recent purchase</string>
+    <string name="sort_drink_until">Drink before</string>
+    <string name="sort_rating">Best rating</string>
+
+    <!-- Catalog -->
+    <string name="catalog_title">Catalog</string>
+    <string name="catalog_wines">Wines</string>
+    <string name="catalog_producers">Producers</string>
+    <string name="catalog_stock_count">%1$d in stock</string>
+    <string name="catalog_wines_empty">No wines</string>
+    <string name="catalog_producers_empty">No producers</string>
+    <string name="catalog_add_wine">Add a wine</string>
+    <string name="catalog_add_producer">Add a producer</string>
+    <string name="wine_detail_title">Wine</string>
+    <string name="wine_not_found">Wine not found</string>
+    <string name="wine_no_vintages">No vintages</string>
+    <string name="wine_bottle_count">%1$d bottle(s)</string>
+    <string name="vintage_no_bottles">No bottles</string>
+    <string name="purchase_group_title">Purchase on %1$s</string>
+
+    <!-- Add wizard -->
+    <string name="add_title">Add</string>
+    <string name="add_section_producer">Producer</string>
+    <string name="add_section_wine">Wine</string>
+    <string name="add_section_vintage">Vintage</string>
+    <string name="add_section_purchase">Purchase</string>
+    <string name="add_section_photos">Label photos</string>
+    <string name="add_new_producer">New producer</string>
+    <string name="add_new_wine">New wine</string>
+    <string name="add_new_vintage">New vintage</string>
+    <string name="add_name_required">Name is required</string>
+    <string name="add_year_invalid">Invalid year</string>
+    <string name="add_quantity_invalid">Invalid quantity (1 to 500)</string>
+    <string name="add_price_invalid">Invalid price</string>
+    <string name="add_alcohol_invalid">Invalid alcohol percentage</string>
+    <string name="add_external_rating_invalid">Invalid external rating</string>
+    <string name="add_drink_year_invalid">Invalid drink year</string>
+    <string name="add_save">Save purchase</string>
+    <string name="add_saving">Saving…</string>
+    <string name="add_success_title">Purchase saved</string>
+    <string name="add_success_body">%1$d bottle(s) added to your cellar, parked until placed.</string>
+    <string name="add_photos_hint">Add a label photo (optional).</string>
+    <string name="add_finished">Done</string>
+    <string name="add_view_bottle">View bottle</string>
+
+    <!-- Bottle detail -->
+    <string name="bottle_detail_title">Bottle</string>
+    <string name="bottle_not_found">Bottle not found</string>
+    <string name="bottle_drink_action">Drink</string>
+    <string name="bottle_swap_action">Swap</string>
+    <string name="bottle_gift_action">Gift</string>
+    <string name="bottle_lose_action">Lose</string>
+    <string name="bottle_restore_action">Restore</string>
+    <string name="bottle_section_details">Details</string>
+    <string name="bottle_section_purchase">Purchase</string>
+    <string name="bottle_section_photos">Photos</string>
+    <string name="bottle_section_tastings">Tastings</string>
+    <string name="bottle_section_catalog">Catalog</string>
+    <string name="bottle_section_actions">Actions</string>
+    <string name="bottle_location">Location</string>
+    <string name="bottle_no_photo">No photo</string>
+    <string name="bottle_gifted_to">Gifted to %1$s</string>
+    <string name="bottle_event_date">Event date</string>
+    <string name="bottle_drink_window">Drink window</string>
+    <string name="bottle_avg_rating">Average rating</string>
+    <string name="bottle_reference">Reference</string>
+    <string name="bottle_no_tastings">No tastings for this bottle</string>
+    <string name="bottle_delete_confirm_title">Delete this bottle?</string>
+    <string name="bottle_delete_confirm_body">The bottle and its tastings will be deleted.</string>
+    <string name="bottle_gift_dialog_title">Gift this bottle</string>
+    <string name="bottle_gift_recipient">Recipient</string>
+    <string name="bottle_lose_dialog_title">Mark as lost</string>
+    <string name="bottle_lose_note">Note</string>
+    <string name="drink_dialog_title">Drink this bottle</string>
+    <string name="swap_picker_title">Swap with…</string>
+    <string name="swap_confirm_title">Swap positions?</string>
+    <string name="swap_confirm_body">Swap this bottle’s position with %1$s?</string>
+    <string name="swap_empty">No other bottle in cellar</string>
+    <string name="message_bottle_moved">Bottle moved</string>
+    <string name="message_bottle_parked">Bottle parked</string>
+    <string name="message_bottle_restored">Bottle restored to cellar</string>
+    <string name="message_bottle_deleted">Bottle deleted</string>
+    <string name="message_bottle_gifted">Bottle marked as gifted</string>
+    <string name="message_bottle_lost">Bottle marked as lost</string>
+    <string name="message_bottle_swapped">Positions swapped</string>
+    <string name="message_consumed">Bottle consumed and tasting recorded</string>
+
+    <!-- Tastings -->
+    <string name="tastings_title">Tastings</string>
+    <string name="tastings_stat_year">This year</string>
+    <string name="tastings_stat_month">This month</string>
+    <string name="tastings_stat_total">Total</string>
+    <string name="tastings_stat_avg">Avg rating</string>
+    <string name="tastings_stat_best">Best: %1$s (%2$s)</string>
+    <string name="tastings_empty_title">No tastings</string>
+    <string name="tastings_empty_body">Open a bottle to record a tasting.</string>
+    <string name="tasting_detail_title">Tasting</string>
+    <string name="tasting_not_found">Tasting not found</string>
+    <string name="tasting_new_title">New tasting</string>
+    <string name="tasting_edit_title">Edit tasting</string>
+    <string name="tasting_delete_title">Delete this tasting?</string>
+    <string name="tasting_delete_body">The tasting and its local photos will be deleted.</string>
+    <string name="tasting_rate_toggle">Rate this tasting</string>
+    <string name="tasting_photos">Photos</string>
+    <string name="tasting_photos_empty">No photos</string>
+    <string name="tasting_server_photos">%1$d photo(s) synced from server</string>
+    <string name="tasting_delete_photo_title">Delete this photo?</string>
+    <string name="tasting_delete_photo_body">The local photo not yet uploaded will be deleted.</string>
+    <string name="tasting_bottle_link">View bottle</string>
+    <string name="message_tasting_saved">Tasting saved</string>
+    <string name="message_tasting_deleted">Tasting deleted</string>
+    <string name="message_photo_deleted">Photo deleted</string>
+
+    <!-- Cellar -->
+    <string name="cellar_title">Cellar</string>
+    <string name="cellar_linked_readonly">Structure managed from Nextcloud (read-only)</string>
+    <string name="cellar_rename">Rename cellar</string>
+    <string name="cellar_add_shelf">Add a shelf</string>
+    <string name="cellar_occupied">%1$d / %2$d slots occupied</string>
+    <string name="cellar_no_shelves">No shelves</string>
+    <string name="cellar_no_cellar">No cellar</string>
+    <string name="cellar_empty_slot_tap">Free slot</string>
+    <string name="cellar_parked_title">Parked bottles (%1$d)</string>
+    <string name="cellar_no_parked">No parked bottles</string>
+    <string name="cellar_shelf_rename_title">Rename shelf</string>
+    <string name="cellar_shelf_delete_title">Delete shelf?</string>
+    <string name="cellar_shelf_delete_body">Bottles in its slots will be parked.</string>
+    <string name="cellar_shelf_delete_done">Shelf deleted, %1$d bottle(s) parked</string>
+    <string name="cellar_shelf_create_title">New shelf</string>
+    <string name="cellar_shelf_compartments">Number of compartments</string>
+    <string name="cellar_shelf_compartments_range">Between 1 and 20</string>
+    <string name="cellar_compartment_add">Add a compartment</string>
+    <string name="cellar_compartment_rename_title">Rename compartment</string>
+    <string name="cellar_compartment_delete_title">Delete compartment?</string>
+    <string name="cellar_compartment_delete_body">Bottles in its slots will be parked.</string>
+    <string name="cellar_compartment_reconfigure_title">Reconfigure compartment</string>
+    <string name="cellar_compartment_reconfigure_body">Bottles in this compartment will be parked.</string>
+    <string name="cellar_compartment_deleted">Compartment deleted, %1$d bottle(s) parked</string>
+    <string name="cellar_reconfigured">Compartment reconfigured, %1$d bottle(s) parked</string>
+    <string name="cellar_level_n">Level %1$d</string>
+    <string name="cellar_columns_front">Front</string>
+    <string name="cellar_columns_back">Back</string>
+    <string name="cellar_level_back_enabled">With back row</string>
+    <string name="cellar_add_level">Add a level</string>
+    <string name="cellar_remove_level">Remove level</string>
+    <string name="cellar_slots_total">%1$d slots</string>
+    <string name="cellar_level_header">Level %1$d (%2$d slots)</string>
+    <string name="cellar_slot_cd_occupied">Bottle: %1$s</string>
+    <string name="cellar_slot_cd_free">Free slot %1$d</string>
+    <string name="cellar_levels_add_title">Level layout</string>
+    <string name="cellar_compartments_count">%1$d compartment(s)</string>
+    <string name="slot_picker_title">Choose a slot</string>
+    <string name="slot_picker_park">Parked (no slot)</string>
+    <string name="slot_picker_occupied">Slot occupied</string>
+    <string name="message_slot_occupied">This slot is already occupied</string>
+
+    <!-- Scan -->
+    <string name="scan_title">Scan a barcode</string>
+    <string name="scan_instruction">Place the barcode inside the frame</string>
+    <string name="scan_permission_needed">Camera access is needed to scan. You can enter the code manually.</string>
+    <string name="scan_manual_hint">Barcode</string>
+    <string name="scan_found_title">Code %1$s found</string>
+    <string name="scan_not_found_title">Unknown code</string>
+    <string name="scan_not_found_body">No wine uses barcode %1$s.</string>
+    <string name="scan_add_with_code">Add with this barcode</string>
+    <string name="scan_continue">Continue scanning</string>
+    <string name="scan_add_purchase">Add a purchase</string>
+    <string name="scan_wine_details">Wine details</string>
+    <string name="scan_empty_code">Enter a barcode</string>
+    <string name="scan_camera_error">Camera unavailable: %1$s</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_nextcloud_section">Nextcloud link (optional)</string>
+    <string name="settings_nextcloud_intro">Link this cellar to Vinarium on your Nextcloud to sync your data. Without a link, everything stays on your device.</string>
+    <string name="settings_url">Server address (https://…)</string>
+    <string name="settings_login">Username</string>
+    <string name="settings_app_password">App password</string>
+    <string name="settings_test_connection">Test connection</string>
+    <string name="settings_testing">Testing connection…</string>
+    <string name="settings_test_ok">Connection successful</string>
+    <string name="settings_test_failed">Connection failed: %1$s</string>
+    <string name="settings_server_empty">Empty server</string>
+    <string name="settings_server_busy">Server in use</string>
+    <string name="settings_login_flow">Log in via browser</string>
+    <string name="settings_login_flow_starting">Opening browser…</string>
+    <string name="settings_login_flow_waiting">Waiting for login in the browser…</string>
+    <string name="settings_login_flow_cancelled">Login cancelled</string>
+    <string name="settings_login_flow_timeout">Timed out. Please try again.</string>
+    <string name="settings_browser_error">Unable to open the browser</string>
+    <string name="settings_url_invalid">Address must start with https://</string>
+    <string name="settings_credentials_required">Address, username and password are required</string>
+    <string name="settings_probing">Checking server…</string>
+    <string name="settings_linking">Linking…</string>
+    <string name="settings_link_confirm_title">Link to Nextcloud</string>
+    <string name="settings_link_confirm_pull_empty_local">The cellar will be linked to this Nextcloud server.</string>
+    <string name="settings_link_confirm_pull_server_data">Server data will be fetched to this device.</string>
+    <string name="settings_link_confirm">Link</string>
+    <string name="settings_push_title">Push local data</string>
+    <string name="settings_push_body">The Nextcloud server is empty. Your local data (cellar, wines, bottles, tastings) will be sent to Nextcloud.</string>
+    <string name="settings_push_confirm">Push</string>
+    <string name="settings_replace_title">Replace local data</string>
+    <string name="settings_replace_body">The Nextcloud server already contains data. Local data on this device will be replaced by the server’s data. This cannot be undone.</string>
+    <string name="settings_replace_confirm">Replace</string>
+    <string name="settings_link_result_title">Link result</string>
+    <string name="settings_sync_result_title">Sync result</string>
+    <string name="settings_sync_now">Sync now</string>
+    <string name="settings_syncing">Syncing…</string>
+    <string name="settings_disconnect">Unlink</string>
+    <string name="settings_disconnect_title">Unlink from Nextcloud?</string>
+    <string name="settings_disconnect_body">The link is removed. Local data stays on the device and the cellar structure becomes editable again.</string>
+    <string name="settings_disconnect_confirm">Unlink</string>
+    <string name="settings_disconnected">Unlinked from Nextcloud</string>
+    <string name="settings_connected_server">Server</string>
+    <string name="settings_connected_login">Username</string>
+    <string name="settings_last_sync">Last sync</string>
+    <string name="settings_never">Never</string>
+    <string name="settings_linked_notice">The cellar structure is managed from Nextcloud and read-only. Bottles can still be moved locally and then synced.</string>
+    <string name="settings_not_linked">Not linked to Nextcloud</string>
+    <string name="settings_result_ok">Success</string>
+    <string name="settings_result_failed">Failed</string>
+    <string name="settings_result_pulled">%1$d pulled</string>
+    <string name="settings_result_pushed">%1$d pushed</string>
+    <string name="settings_result_conflicts">%1$d conflict(s)</string>
+    <string name="settings_result_photos">%1$d photo(s) downloaded</string>
+    <string name="settings_about_section">About</string>
+    <string name="settings_about_version">Version %1$s</string>
+    <string name="settings_about_license">AGPL-3.0 license</string>
+    <string name="settings_about_privacy">Your data stays on your device; the Nextcloud link is optional.</string>
+
+    <!-- Editing -->
+    <string name="edit_producer_new_title">New producer</string>
+    <string name="edit_producer_title">Producer</string>
+    <string name="edit_wine_title">Edit wine</string>
+    <string name="edit_vintage_title">Edit vintage</string>
+    <string name="delete_producer_title">Delete producer?</string>
+    <string name="delete_producer_body">All its wines, vintages, purchases, bottles and tastings will be deleted.</string>
+    <string name="delete_wine_title">Delete wine?</string>
+    <string name="delete_wine_body">All its vintages, purchases, bottles and tastings will be deleted.</string>
+    <string name="delete_vintage_title">Delete vintage?</string>
+    <string name="delete_vintage_body">All its purchases, bottles and tastings will be deleted.</string>
+    <string name="message_producer_saved">Producer saved</string>
+    <string name="message_wine_saved">Wine saved</string>
+    <string name="message_vintage_saved">Vintage saved</string>
+    <string name="message_producer_deleted">Producer deleted</string>
+    <string name="message_wine_deleted">Wine deleted</string>
+    <string name="message_vintage_deleted">Vintage deleted</string>
+    <string name="edit_vintage_photos_hint">Label photos (optional)</string>
+    <string name="photo_front">Front label photo</string>
+    <string name="photo_back">Back label photo</string>
+    <string name="settings_disconnecting">Unlinking…</string>
+    <string name="photo_delete_title">Delete this photo?</string>
+    <string name="photo_delete_body">The label photo will be deleted.</string>
+</resources>

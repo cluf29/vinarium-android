@@ -1,0 +1,729 @@
+// Status strings resolved from the current context inside coroutine callbacks.
+@file:Suppress("LocalContextGetResourceValueCall")
+
+package ch.cluf.vinarium.ui.screens
+
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import ch.cluf.vinarium.AppContainer
+import ch.cluf.vinarium.BuildConfig
+import ch.cluf.vinarium.R
+import ch.cluf.vinarium.data.sync.CompleteLinkMode
+import ch.cluf.vinarium.data.sync.ConnectionTest
+import ch.cluf.vinarium.data.sync.LoginCredentials
+import ch.cluf.vinarium.data.sync.SyncResult
+import ch.cluf.vinarium.ui.AppNav
+import ch.cluf.vinarium.ui.components.ConfirmDialog
+import ch.cluf.vinarium.ui.components.DangerButton
+import ch.cluf.vinarium.ui.components.DetailLine
+import ch.cluf.vinarium.ui.components.FormField
+import ch.cluf.vinarium.ui.components.OutlinedAccentButton
+import ch.cluf.vinarium.ui.format.Formatters
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+private enum class LinkDecisionMode {
+    PULL_EMPTY_LOCAL,
+    PUSH_LOCAL,
+    REPLACE_LOCAL,
+}
+
+private data class PendingDecision(
+    val serverEmpty: Boolean,
+    val mode: LinkDecisionMode,
+)
+
+@Composable
+fun SettingsScreen(container: AppContainer, nav: AppNav) {
+    val repository = container.repository
+    val prefs = container.prefs
+    val sync = container.syncEngine
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    var linked by remember { mutableStateOf(prefs.linked) }
+    var savedUrl by remember { mutableStateOf(prefs.nextcloudUrl.orEmpty()) }
+    var savedLogin by remember { mutableStateOf(prefs.login.orEmpty()) }
+    var lastSyncAt by remember { mutableStateOf(prefs.lastSyncAt) }
+
+    var url by remember { mutableStateOf(prefs.nextcloudUrl.orEmpty()) }
+    var login by remember { mutableStateOf(prefs.login.orEmpty()) }
+    var password by remember { mutableStateOf(prefs.appPassword.orEmpty()) }
+
+    var busy by remember { mutableStateOf(false) }
+    var busyLabel by remember { mutableStateOf<String?>(null) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var testResult by remember { mutableStateOf<ConnectionTest?>(null) }
+    var linkResult by remember { mutableStateOf<SyncResult?>(null) }
+    var syncResult by remember { mutableStateOf<SyncResult?>(null) }
+    var loginFlowWaiting by remember { mutableStateOf(false) }
+    var pollJob by remember { mutableStateOf<Job?>(null) }
+    var pendingDecision by remember { mutableStateOf<PendingDecision?>(null) }
+    var confirmDisconnect by remember { mutableStateOf(false) }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            pollJob?.cancel()
+        }
+    }
+
+    suspend fun proceedWithCredentials(creds: LoginCredentials) {
+        withContext(Dispatchers.IO) {
+            prefs.nextcloudUrl = creds.serverUrl
+            prefs.login = creds.loginName
+            prefs.appPassword = creds.appPassword
+        }
+        url = prefs.nextcloudUrl.orEmpty()
+        login = prefs.login.orEmpty()
+        password = prefs.appPassword.orEmpty()
+        savedUrl = url
+        savedLogin = login
+        errorMessage = null
+        busy = true
+        busyLabel = context.getString(R.string.settings_probing)
+        try {
+            val serverEmpty = withContext(Dispatchers.IO) { sync.probeServerEmpty() }
+            val localData = withContext(Dispatchers.IO) { repository.hasLocalData() }
+            pendingDecision = when {
+                !localData -> PendingDecision(serverEmpty, LinkDecisionMode.PULL_EMPTY_LOCAL)
+                serverEmpty -> PendingDecision(true, LinkDecisionMode.PUSH_LOCAL)
+                else -> PendingDecision(false, LinkDecisionMode.REPLACE_LOCAL)
+            }
+        } catch (c: CancellationException) {
+            throw c
+        } catch (t: Throwable) {
+            errorMessage = t.message ?: context.getString(R.string.error_generic)
+        } finally {
+            busy = false
+            busyLabel = null
+        }
+    }
+
+    fun startCompleteLink(mode: CompleteLinkMode) {
+        if (busy) return
+        busy = true
+        busyLabel = context.getString(R.string.settings_linking)
+        errorMessage = null
+        testResult = null
+        linkResult = null
+        pendingDecision = null
+        scope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) { sync.completeLink(mode) }
+                linkResult = result
+                if (result.ok) {
+                    withContext(Dispatchers.IO) { prefs.linked = true }
+                    linked = true
+                    savedUrl = prefs.nextcloudUrl.orEmpty()
+                    savedLogin = prefs.login.orEmpty()
+                    lastSyncAt = prefs.lastSyncAt
+                    url = savedUrl
+                    login = savedLogin
+                } else {
+                    errorMessage = result.message ?: context.getString(R.string.settings_result_failed)
+                }
+            } catch (c: CancellationException) {
+                throw c
+            } catch (t: Throwable) {
+                errorMessage = t.message ?: context.getString(R.string.error_generic)
+            } finally {
+                busy = false
+                busyLabel = null
+            }
+        }
+    }
+
+    fun testConnection() {
+        if (busy) return
+        val cleanUrl = url.trim().trimEnd('/')
+        val cleanLogin = login.trim()
+        if (cleanUrl.isEmpty() || cleanLogin.isEmpty() || password.isEmpty()) {
+            errorMessage = context.getString(R.string.settings_credentials_required)
+            return
+        }
+        if (!cleanUrl.startsWith("https://", ignoreCase = true)) {
+            errorMessage = context.getString(R.string.settings_url_invalid)
+            return
+        }
+        errorMessage = null
+        testResult = null
+        busy = true
+        busyLabel = context.getString(R.string.settings_testing)
+        scope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    sync.testConnection(cleanUrl, cleanLogin, password)
+                }
+                testResult = result
+                if (result.ok) {
+                    busy = false
+                    busyLabel = null
+                    proceedWithCredentials(LoginCredentials(cleanUrl, cleanLogin, password))
+                } else {
+                    errorMessage = context.getString(
+                        R.string.settings_test_failed,
+                        result.message ?: context.getString(R.string.error_generic),
+                    )
+                }
+            } catch (c: CancellationException) {
+                throw c
+            } catch (t: Throwable) {
+                errorMessage = t.message ?: context.getString(R.string.error_generic)
+            } finally {
+                busy = false
+                busyLabel = null
+            }
+        }
+    }
+
+    fun startLoginFlow() {
+        if (busy) return
+        val cleanUrl = url.trim().trimEnd('/')
+        if (cleanUrl.isEmpty()) {
+            errorMessage = context.getString(R.string.settings_credentials_required)
+            return
+        }
+        if (!cleanUrl.startsWith("https://", ignoreCase = true)) {
+            errorMessage = context.getString(R.string.settings_url_invalid)
+            return
+        }
+        errorMessage = null
+        testResult = null
+        linkResult = null
+        busy = true
+        busyLabel = context.getString(R.string.settings_login_flow_starting)
+        scope.launch {
+            try {
+                val session = withContext(Dispatchers.IO) { sync.startLoginFlow(cleanUrl) }
+                busy = false
+                busyLabel = null
+                url = cleanUrl
+                try {
+                    val loginUri = Uri.parse(session.loginUrl)
+                    if (!loginUri.scheme.equals("https", ignoreCase = true) || loginUri.host.isNullOrBlank()) {
+                        throw IllegalArgumentException("Login URL must be https")
+                    }
+                    context.startActivity(Intent(Intent.ACTION_VIEW, loginUri))
+                } catch (_: Throwable) {
+                    errorMessage = context.getString(R.string.settings_browser_error)
+                    return@launch
+                }
+                loginFlowWaiting = true
+                pollJob?.cancel()
+                pollJob = scope.launch {
+                    var errors = 0
+                    while (isActive) {
+                        delay(2000)
+                        try {
+                            val creds = withContext(Dispatchers.IO) { sync.pollLoginFlow(session) }
+                            loginFlowWaiting = false
+                            proceedWithCredentials(creds)
+                            break
+                        } catch (c: CancellationException) {
+                            throw c
+                        } catch (e: UnsupportedOperationException) {
+                            loginFlowWaiting = false
+                            errorMessage = e.message ?: context.getString(R.string.error_generic)
+                            break
+                        } catch (_: Throwable) {
+                            errors++
+                            if (errors >= 60) {
+                                loginFlowWaiting = false
+                                errorMessage = context.getString(R.string.settings_login_flow_timeout)
+                                break
+                            }
+                        }
+                    }
+                }
+            } catch (c: CancellationException) {
+                throw c
+            } catch (t: Throwable) {
+                errorMessage = t.message ?: context.getString(R.string.error_generic)
+            } finally {
+                busy = false
+                busyLabel = null
+            }
+        }
+    }
+
+    fun cancelLoginFlow() {
+        pollJob?.cancel()
+        pollJob = null
+        loginFlowWaiting = false
+        nav.showMessage(context.getString(R.string.settings_login_flow_cancelled))
+    }
+
+    fun syncNow() {
+        if (busy) return
+        busy = true
+        busyLabel = context.getString(R.string.settings_syncing)
+        errorMessage = null
+        syncResult = null
+        scope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) { sync.syncNow() }
+                syncResult = result
+                lastSyncAt = withContext(Dispatchers.IO) { prefs.lastSyncAt }
+                if (result.ok) {
+                    nav.showMessage(result.message ?: context.getString(R.string.settings_result_ok))
+                } else {
+                    errorMessage = result.message ?: context.getString(R.string.settings_result_failed)
+                }
+            } catch (c: CancellationException) {
+                throw c
+            } catch (t: Throwable) {
+                errorMessage = t.message ?: context.getString(R.string.error_generic)
+            } finally {
+                busy = false
+                busyLabel = null
+            }
+        }
+    }
+
+    fun disconnect() {
+        if (busy) return
+        busy = true
+        busyLabel = context.getString(R.string.settings_disconnecting)
+        errorMessage = null
+        scope.launch {
+            try {
+                withContext(Dispatchers.IO) { sync.disconnect() }
+            } catch (c: CancellationException) {
+                throw c
+            } catch (_: Throwable) {
+                // Unlink locally even if the engine reports an error.
+            } finally {
+                withContext(Dispatchers.IO) { prefs.clearLink() }
+                linked = false
+                savedUrl = ""
+                savedLogin = ""
+                lastSyncAt = null
+                url = ""
+                login = ""
+                password = ""
+                testResult = null
+                linkResult = null
+                syncResult = null
+                pendingDecision = null
+                busy = false
+                busyLabel = null
+            }
+            nav.showMessage(context.getString(R.string.settings_disconnected))
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.settings_title),
+            style = MaterialTheme.typography.headlineSmall,
+        )
+
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_nextcloud_section),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    text = stringResource(R.string.settings_nextcloud_intro),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+
+                if (busy) {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    busyLabel?.let {
+                        Text(
+                            text = it,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+
+                val currentTest = testResult
+                if (currentTest != null && currentTest.ok) {
+                    TestResultView(currentTest)
+                }
+
+                if (!linked) {
+                    if (loginFlowWaiting) {
+                        Surface(
+                            shape = MaterialTheme.shapes.medium,
+                            color = MaterialTheme.colorScheme.secondaryContainer,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(20.dp),
+                                        strokeWidth = 2.dp,
+                                    )
+                                    Spacer(Modifier.width(10.dp))
+                                    Text(
+                                        text = stringResource(R.string.settings_login_flow_waiting),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                                TextButton(onClick = { cancelLoginFlow() }) {
+                                    Text(stringResource(R.string.action_cancel))
+                                }
+                            }
+                        }
+                    } else {
+                        FormField(
+                            value = url,
+                            onValueChange = { url = it },
+                            label = stringResource(R.string.settings_url),
+                            placeholder = "https://",
+                            enabled = !busy,
+                            keyboardType = KeyboardType.Uri,
+                        )
+                        FormField(
+                            value = login,
+                            onValueChange = { login = it },
+                            label = stringResource(R.string.settings_login),
+                            enabled = !busy,
+                        )
+                        OutlinedTextField(
+                            value = password,
+                            onValueChange = { password = it },
+                            label = { Text(stringResource(R.string.settings_app_password)) },
+                            singleLine = true,
+                            enabled = !busy,
+                            visualTransformation = PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Button(
+                            onClick = { testConnection() },
+                            enabled = !busy,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        ) {
+                            Text(stringResource(R.string.settings_test_connection))
+                        }
+                        OutlinedAccentButton(
+                            text = stringResource(R.string.settings_login_flow),
+                            onClick = { startLoginFlow() },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !busy,
+                        )
+                    }
+                } else {
+                    DetailLine(
+                        label = stringResource(R.string.settings_connected_server),
+                        value = savedUrl,
+                    )
+                    DetailLine(
+                        label = stringResource(R.string.settings_connected_login),
+                        value = savedLogin,
+                    )
+                    DetailLine(
+                        label = stringResource(R.string.settings_last_sync),
+                        value = lastSyncAt?.let { Formatters.formatDateTime(it) }
+                            ?: stringResource(R.string.settings_never),
+                    )
+                    Surface(
+                        shape = MaterialTheme.shapes.medium,
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.settings_linked_notice),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(12.dp),
+                        )
+                    }
+                    Button(
+                        onClick = { syncNow() },
+                        enabled = !busy,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    ) {
+                        Text(stringResource(R.string.settings_sync_now))
+                    }
+                    DangerButton(
+                        text = stringResource(R.string.settings_disconnect),
+                        onClick = { confirmDisconnect = true },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !busy,
+                    )
+                    linkResult?.let { result ->
+                        SyncResultCard(
+                            title = stringResource(R.string.settings_link_result_title),
+                            result = result,
+                        )
+                    }
+                    syncResult?.let { result ->
+                        SyncResultCard(
+                            title = stringResource(R.string.settings_sync_result_title),
+                            result = result,
+                        )
+                    }
+                }
+
+                val error = errorMessage
+                if (error != null) {
+                    Text(
+                        text = error,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+        }
+
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_about_section),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(text = "Vinarium", style = MaterialTheme.typography.titleLarge)
+                Text(
+                    text = stringResource(R.string.settings_about_version, BuildConfig.VERSION_NAME),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = stringResource(R.string.settings_about_license),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = stringResource(R.string.settings_about_privacy),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+    }
+
+    val decision = pendingDecision
+    if (decision != null) {
+        when (decision.mode) {
+            LinkDecisionMode.PULL_EMPTY_LOCAL -> AlertDialog(
+                onDismissRequest = { pendingDecision = null },
+                title = { Text(stringResource(R.string.settings_link_confirm_title)) },
+                text = {
+                    Text(
+                        stringResource(
+                            if (decision.serverEmpty) R.string.settings_link_confirm_pull_empty_local
+                            else R.string.settings_link_confirm_pull_server_data,
+                        ),
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = { startCompleteLink(CompleteLinkMode.PULL_SERVER) }) {
+                        Text(stringResource(R.string.settings_link_confirm))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { pendingDecision = null }) {
+                        Text(stringResource(R.string.action_cancel))
+                    }
+                },
+            )
+            LinkDecisionMode.PUSH_LOCAL -> AlertDialog(
+                onDismissRequest = { pendingDecision = null },
+                title = { Text(stringResource(R.string.settings_push_title)) },
+                text = { Text(stringResource(R.string.settings_push_body)) },
+                confirmButton = {
+                    TextButton(onClick = { startCompleteLink(CompleteLinkMode.PUSH_LOCAL) }) {
+                        Text(stringResource(R.string.settings_push_confirm))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { pendingDecision = null }) {
+                        Text(stringResource(R.string.action_cancel))
+                    }
+                },
+            )
+            LinkDecisionMode.REPLACE_LOCAL -> AlertDialog(
+                onDismissRequest = { pendingDecision = null },
+                title = { Text(stringResource(R.string.settings_replace_title)) },
+                text = { Text(stringResource(R.string.settings_replace_body)) },
+                confirmButton = {
+                    TextButton(onClick = { startCompleteLink(CompleteLinkMode.PULL_SERVER) }) {
+                        Text(
+                            stringResource(R.string.settings_replace_confirm),
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { pendingDecision = null }) {
+                        Text(stringResource(R.string.action_cancel))
+                    }
+                },
+            )
+        }
+    }
+
+    if (confirmDisconnect) {
+        ConfirmDialog(
+            title = stringResource(R.string.settings_disconnect_title),
+            message = stringResource(R.string.settings_disconnect_body),
+            confirmLabel = stringResource(R.string.settings_disconnect_confirm),
+            destructive = true,
+            onConfirm = {
+                confirmDisconnect = false
+                disconnect()
+            },
+            onDismiss = { confirmDisconnect = false },
+        )
+    }
+}
+
+@Composable
+private fun TestResultView(result: ConnectionTest) {
+    val containerColor = if (result.ok) {
+        MaterialTheme.colorScheme.secondaryContainer
+    } else {
+        MaterialTheme.colorScheme.errorContainer
+    }
+    val contentColor = if (result.ok) {
+        MaterialTheme.colorScheme.onSecondaryContainer
+    } else {
+        MaterialTheme.colorScheme.onErrorContainer
+    }
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = containerColor,
+        contentColor = contentColor,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            val text = if (result.ok) {
+                stringResource(R.string.settings_test_ok)
+            } else {
+                result.message?.let { stringResource(R.string.settings_test_failed, it) }
+                    ?: stringResource(R.string.settings_result_failed)
+            }
+            Text(text = text, style = MaterialTheme.typography.bodyMedium)
+            val empty = result.emptyServer
+            if (empty != null) {
+                Text(
+                    text = stringResource(
+                        if (empty) R.string.settings_server_empty else R.string.settings_server_busy,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SyncResultCard(title: String, result: SyncResult) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(text = title, style = MaterialTheme.typography.titleSmall)
+            Text(
+                text = result.message?.takeIf { it.isNotBlank() }
+                    ?: stringResource(
+                        if (result.ok) R.string.settings_result_ok else R.string.settings_result_failed,
+                    ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (result.ok) {
+                    MaterialTheme.colorScheme.onSurface
+                } else {
+                    MaterialTheme.colorScheme.error
+                },
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_result_pulled, result.pulled),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = stringResource(R.string.settings_result_pushed, result.pushed),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = stringResource(R.string.settings_result_conflicts, result.conflicts),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (result.downloadedPhotos > 0) {
+                    Text(
+                        text = stringResource(R.string.settings_result_photos, result.downloadedPhotos),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}

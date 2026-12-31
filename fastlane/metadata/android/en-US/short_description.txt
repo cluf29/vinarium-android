@@ -1,0 +1,1 @@
+Offline wine cellar manager, optional Nextcloud sync

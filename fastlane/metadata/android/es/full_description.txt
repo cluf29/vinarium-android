@@ -1,0 +1,13 @@
+Vinarium es una aplicación Android autónoma para gestionar tu bodega: lleva el control de tus botellas en casa, sin cuenta ni servidor. Si ya utilizas la aplicación Vinarium en tu Nextcloud, puedes vincular opcionalmente la app a tu servidor.
+
+• Inventario completo: productor, vino, añada, compra y botellas individuales
+• Estructura de bodega idéntica a la aplicación Nextcloud Vinarium: bodega, estantería, compartimento, nivel y hueco (cinco niveles), con movimiento e intercambio de botellas
+• Estado de las botellas: en bodega, aparcada, consumida, regalada o perdida
+• Diario de cata: fecha, puntuación de 0,5 a 10, notas, ocasión, acompañantes y «volvería a comprarlo»
+• Escaneo local de códigos de barras EAN con la cámara (CameraX + ZXing, sin servicio externo)
+• Fotos de etiquetas (anverso y reverso) y de catas
+• Sincronización Nextcloud opcional: en modo autónomo la app no realiza ninguna petición de red; en modo vinculado mantiene una copia local offline-first y se sincroniza con tu Vinarium en Nextcloud mediante contraseña de aplicación por HTTPS
+
+Tus datos permanecen en tu teléfono. Sin publicidad, sin analítica, sin cuenta, sin rastreo y con la copia de seguridad de Android desactivada. El permiso de Internet solo se usa si vinculas explícitamente la app a tu propio servidor Nextcloud.
+
+Idiomas: francés (predeterminado) e inglés. Software libre bajo licencia AGPL-3.0-only.

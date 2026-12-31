@@ -1,0 +1,31 @@
+name: Vinarium
+summary: Standalone wine cellar manager, optional Nextcloud sync
+repository: https://github.com/cluf29/vinarium-android
+license: AGPL-3.0-only
+tags:
+  - wine
+  - cellar
+  - inventory
+  - tasting
+  - offline
+description: |
+  Vinarium is a standalone Android wine cellar manager: keep track of every
+  bottle at home, without an account or a server. If you already run the
+  Vinarium app on your Nextcloud, you can optionally link the app to it.
+
+  • Full inventory: producer → wine → vintage → purchase → bottles
+  • Cellar layout matching the Nextcloud Vinarium app: cellar → shelf →
+    compartment → level → slot (five levels), with move and swap
+  • Bottle lifecycle: in storage, parked, consumed, gifted, lost
+  • Tasting journal: date, rating from 0.5 to 10, notes, occasion, companions
+    and "would buy again"
+  • Local EAN barcode scanning with the camera (no external lookup)
+  • Label photos (front and back) and tasting photos
+  • Optional Nextcloud sync: standalone mode makes no network requests;
+    linked mode keeps an offline-first local mirror and synchronises with your
+    Nextcloud Vinarium using an app password over HTTPS
+  • French and English interface
+
+  No ads, no analytics, no account, no data collection. Open source under
+  AGPL-3.0.
+metadata_sources: [fastlane, github]

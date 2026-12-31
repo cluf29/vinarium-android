@@ -1,0 +1,114 @@
+# Vinarium
+
+Standalone Android wine cellar manager: inventory, storage layout, tasting
+journal and photos — usable fully offline, with an optional link to a
+Nextcloud instance running the Vinarium app.
+
+The app is **local-first**: in standalone mode it needs no account and makes
+no network requests. No ads, no analytics, no tracking. Android backup is
+disabled. Open source under **AGPL-3.0-only**.
+
+## Features (v1)
+
+- **Full inventory**: producer → wine → vintage → purchase → bottles.
+- **Cellar layout** matching the Nextcloud Vinarium app: cellar → shelf →
+  compartment → level → slot (five levels). Bottles can be moved or swapped.
+- **Bottle lifecycle**: in storage, parked, consumed, gifted, lost; restore
+  or delete a bottle.
+- **Tasting journal**: date, rating from 0.5 to 10, notes, occasion,
+  companions and "would buy again".
+- **Local EAN barcode scanning** with the camera (CameraX + ZXing, no
+  external lookup).
+- **Photos**: label photos (front and back) and tasting photos, stored in the
+  app's private files.
+- **Optional Nextcloud synchronization** with the Nextcloud Vinarium app:
+  offline-first local SQLite mirror with an outbox queue; the login flow or a
+  manual URL/login/app password over HTTPS. In standalone mode no network
+  request is made at all.
+- **Languages**: French (default) and English; user-visible strings are
+  externalized (see [`docs/i18n.md`](docs/i18n.md)).
+
+## Architecture
+
+A single Gradle module `app`, Kotlin + Jetpack Compose (Material 3), local
+SQLite via `SQLiteOpenHelper`, `HttpURLConnection` + `org.json` for the
+optional Nextcloud sync, CameraX + ZXing core for scanning.
+
+```
+app/src/main/java/ch/cluf/vinarium/
+├── MainActivity.kt              Compose entry point
+├── AppContainer.kt              singleton db / prefs / photo store / repository
+├── core/                        pure Kotlin logic (dates, validation, filters, stats)
+├── data/model/                  entities, enums, inputs, views
+├── data/db/                     SQLiteOpenHelper, mappers, sync helpers
+├── data/outbox/                 outbox operations and JSON payloads
+├── data/photo/                  local photo storage
+├── data/repo/                   VinariumRepository (high-level API for the UI)
+├── data/sync/                   Nextcloud sync engine
+├── settings/                    local preferences (Nextcloud link)
+└── ui/                          Compose screens and bordeaux theme
+```
+
+## Installation
+
+- **GitHub release**: download the APK from
+  [the latest release](https://github.com/cluf29/vinarium-android/releases/latest)
+  (signed release APK, same signature for life for updates).
+- **Obtainium**: paste `https://github.com/cluf29/vinarium-android` into
+  *Add App*.
+  - Deep link: `obtainium://add/https://github.com/cluf29/vinarium-android`
+- **F-Droid**: localized metadata and the fdroiddata recipe are prepared in
+  `fastlane/` and [`docs/fdroid.md`](docs/fdroid.md); the app is available on
+  F-Droid once its submission is accepted.
+- **Zapstore**: distributed through Zapstore (`zapstore.yaml`).
+
+Release versioning and signing policy are documented in
+[`docs/releases.md`](docs/releases.md).
+
+## Build and tests
+
+Prerequisites: JDK 17 and Android SDK with platform **API 37.2**
+(`platforms;android-37.2`) and `build-tools;36.0.0`.
+
+```bash
+export JAVA_HOME=/path/to/jdk-17
+export ANDROID_HOME=/path/to/Android/Sdk
+./gradlew :app:testDebugUnitTest
+./gradlew :app:assembleDebug
+```
+
+The debug APK is produced at `app/build/outputs/apk/debug/app-debug.apk`.
+Install on a connected device or emulator:
+
+```bash
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+The Gradle wrapper (9.9.4) is bundled and pinned by
+`distributionSha256Sum`. Versions: AGP 9.5.3, Gradle 9.9.4, Kotlin 2.5.0,
+Compose BOM 2026.12.00, `core-ktx` 1.20.0, `activity-compose` 1.13.1,
+`coroutines` 1.11.0; `compileSdk = 37` (`compileSdkMinor = 2`),
+`targetSdk = 36`, `minSdk = 26` (Android 8.0). `local.properties`
+(`sdk.dir=...`) is not versioned.
+
+Dependencies are locked in `app/gradle.lockfile`; regenerate it after a
+dependency change with `./gradlew :app:dependencies --write-locks`.
+
+## Contributing
+
+Contributions are welcome! Open an issue first for non-trivial changes, then
+open a pull request against `main`. See [`CONTRIBUTING.md`](CONTRIBUTING.md)
+for guidelines and review criteria.
+
+## Security
+
+Vinarium collects no data and stays offline unless you explicitly link it to
+your own Nextcloud server. To report a vulnerability, see
+[`SECURITY.md`](SECURITY.md). Dependencies are scanned by `osv-scanner` in
+CI; the maintainer checklist is in
+[`docs/security-audit.md`](docs/security-audit.md).
+
+## License
+
+Vinarium is distributed under the **GNU Affero General Public License v3.0**
+(`AGPL-3.0-only`). See the full text in [`LICENSE`](LICENSE).
