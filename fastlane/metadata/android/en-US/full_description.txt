@@ -4,10 +4,10 @@ Vinarium is a standalone wine cellar manager for Android: keep track of your bot
 • Cellar layout identical to the Nextcloud Vinarium app: cellar, shelf, compartment, level and slot (five levels), with bottle move and swap
 • Bottle lifecycle: in storage, parked, consumed, gifted or lost
 • Tasting journal: date, rating from 0.5 to 10, tasting notes, occasion, companions and "would buy again"
-• Local EAN barcode scanning with the camera (CameraX + ZXing, no external lookup)
+• Local EAN barcode scanning with the camera (CameraX + ZXing); optional online lookup on Open Food Facts, only when you tap "Search online" (the barcode is then sent to openfoodfacts.org)
 • Label photos (front and back) and tasting photos
-• Optional Nextcloud sync: standalone mode makes no network requests at all; linked mode keeps an offline-first local copy and synchronises with your Nextcloud Vinarium using an app password over HTTPS
+• Optional Nextcloud sync: standalone mode makes no network requests at all; linked mode keeps an offline-first local copy and synchronises with your Nextcloud Vinarium using an app password over HTTPS — automatically in the background when a network is available, on opening the app and when the network comes back
 
-Your data stays on your phone. No ads, no analytics, no account, no tracking, and Android backup is disabled. The Internet permission is only used when you explicitly link the app to your own Nextcloud server.
+Your data stays on your phone. No ads, no analytics, no account, no tracking, and Android backup is disabled. The Internet permission is only used to link the app to your own Nextcloud server, or when you explicitly tap "Search online".
 
-Languages: French (default) and English. Open source under AGPL-3.0-only.
+Languages: French (default), English, German, Italian and Spanish, with an in-app language selector and a light/dark/system theme selector. Open source under AGPL-3.0-only.

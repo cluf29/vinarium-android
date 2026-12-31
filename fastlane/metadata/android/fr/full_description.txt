@@ -4,10 +4,10 @@ Vinarium est une application Android autonome de gestion de cave à vin : suivez
 • Emplacements identiques à l'application Nextcloud Vinarium : cave, étagère, compartiment, niveau et emplacement (cinq niveaux), avec déplacement et échange de bouteilles
 • Cycle de vie des bouteilles : en cave, parkée, bue, offerte ou perdue
 • Journal de dégustation : date, note de 0,5 à 10, commentaire, occasion, compagnons et « rachèterais »
-• Scan de codes-barres EAN local avec l'appareil photo (CameraX + ZXing, aucun service externe)
+• Scan de codes-barres EAN local avec l'appareil photo (CameraX + ZXing) ; recherche en ligne facultative sur Open Food Facts, uniquement quand vous touchez « Chercher en ligne » (le code-barres est alors envoyé à openfoodfacts.org)
 • Photos d'étiquettes (recto et verso) et photos de dégustation
-• Synchronisation Nextcloud optionnelle : en mode autonome, l'application n'effectue aucune requête réseau ; en mode lié, elle conserve une copie locale utilisable hors ligne et se synchronise avec votre Vinarium Nextcloud via un mot de passe d'application en HTTPS
+• Synchronisation Nextcloud optionnelle : en mode autonome, l'application n'effectue aucune requête réseau ; en mode lié, elle conserve une copie locale utilisable hors ligne et se synchronise avec votre Vinarium Nextcloud via un mot de passe d'application en HTTPS — automatiquement en arrière-plan quand le réseau est disponible, à l'ouverture et au retour du réseau
 
-Vos données restent sur votre téléphone. Aucune publicité, aucune analyse, aucun compte, aucun pistage, et la sauvegarde Android est désactivée. La permission Internet n'est utilisée que si vous liez explicitement l'application à votre propre serveur Nextcloud.
+Vos données restent sur votre téléphone. Aucune publicité, aucune analyse, aucun compte, aucun pistage, et la sauvegarde Android est désactivée. La permission Internet n'est utilisée que pour lier l'application à votre propre serveur Nextcloud, ou lorsque vous touchez explicitement « Chercher en ligne ».
 
-Langues : français (par défaut) et anglais. Logiciel libre sous licence AGPL-3.0-only.
+Langues : français (par défaut), anglais, allemand, italien et espagnol, avec un sélecteur de langue dans l'application et un sélecteur de thème clair/sombre/système. Logiciel libre sous licence AGPL-3.0-only.

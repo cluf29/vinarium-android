@@ -4,10 +4,10 @@ Vinarium ist eine eigenständige Android-App zur Verwaltung Ihres Weinkellers: B
 • Kelleraufbau wie in der Nextcloud-App Vinarium: Keller, Regal, Fach, Ebene und Platz (fünf Ebenen), mit Verschieben und Tauschen von Flaschen
 • Flaschenstatus: im Keller, geparkt, getrunken, verschenkt oder verloren
 • Verkostungsjournal: Datum, Bewertung von 0,5 bis 10, Notizen, Anlass, Begleitung und „wieder kaufen“
-• Lokales Scannen von EAN-Barcodes mit der Kamera (CameraX + ZXing, kein externer Dienst)
+• Lokales Scannen von EAN-Barcodes mit der Kamera (CameraX + ZXing); optionale Online-Suche bei Open Food Facts, nur wenn Sie „Online suchen“ antippen (der Barcode wird dann an openfoodfacts.org gesendet)
 • Fotos von Etiketten (Vorder- und Rückseite) und Verkostungen
-• Optionale Nextcloud-Synchronisierung: Im eigenständigen Modus stellt die App keine Netzwerkanfragen; im verbundenen Modus speichert sie lokal offline und synchronisiert über HTTPS mit Ihrem Nextcloud-Vinarium per App-Passwort
+• Optionale Nextcloud-Synchronisierung: Im eigenständigen Modus stellt die App keine Netzwerkanfragen; im verbundenen Modus speichert sie lokal offline und synchronisiert über HTTPS mit Ihrem Nextcloud-Vinarium per App-Passwort – automatisch im Hintergrund, wenn ein Netzwerk verfügbar ist, beim Öffnen der App und wenn das Netzwerk zurückkehrt
 
-Ihre Daten bleiben auf Ihrem Telefon. Keine Werbung, keine Analyse, kein Konto, kein Tracking, Android-Sicherung deaktiviert. Die Internet-Berechtigung wird nur genutzt, wenn Sie die App ausdrücklich mit Ihrem eigenen Nextcloud-Server verbinden.
+Ihre Daten bleiben auf Ihrem Telefon. Keine Werbung, keine Analyse, kein Konto, kein Tracking, Android-Sicherung deaktiviert. Die Internet-Berechtigung wird nur genutzt, um die App mit Ihrem eigenen Nextcloud-Server zu verbinden oder wenn Sie ausdrücklich „Online suchen“ antippen.
 
-Sprachen: Französisch (Standard) und Englisch. Freie Software unter AGPL-3.0-only.
+Sprachen: Französisch (Standard), Englisch, Deutsch, Italienisch und Spanisch, mit Sprachauswahl in der App und einem Design-Auswahl (Hell/Dunkel/System). Freie Software unter AGPL-3.0-only.

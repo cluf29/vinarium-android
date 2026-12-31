@@ -4,10 +4,10 @@ Vinarium è un'app Android autonoma per gestire la tua cantina: tieni traccia de
 • Struttura della cantina identica all'app Nextcloud Vinarium: cantina, scaffale, scomparto, livello e posto (cinque livelli), con spostamento e scambio delle bottiglie
 • Stato delle bottiglie: in cantina, parcheggiata, bevuta, regalata o persa
 • Diario di degustazione: data, voto da 0,5 a 10, note, occasione, compagni e «riacquisterei»
-• Scansione locale dei codici a barre EAN con la fotocamera (CameraX + ZXing, nessun servizio esterno)
+• Scansione locale dei codici a barre EAN con la fotocamera (CameraX + ZXing); ricerca online facoltativa su Open Food Facts, solo quando tocchi «Cerca online» (il codice a barre viene allora inviato a openfoodfacts.org)
 • Foto delle etichette (fronte e retro) e delle degustazioni
-• Sincronizzazione Nextcloud facoltativa: in modalità autonoma l'app non effettua richieste di rete; in modalità collegata mantiene una copia locale offline-first e si sincronizza con Vinarium su Nextcloud tramite password applicativa in HTTPS
+• Sincronizzazione Nextcloud facoltativa: in modalità autonoma l'app non effettua richieste di rete; in modalità collegata mantiene una copia locale offline-first e si sincronizza con Vinarium su Nextcloud tramite password applicativa in HTTPS — automaticamente in background quando la rete è disponibile, all'apertura e al ritorno della rete
 
-I tuoi dati restano sul telefono. Nessuna pubblicità, nessuna analisi, nessun account, nessun tracciamento, backup Android disattivato. Il permesso Internet è usato solo se colleghi esplicitamente l'app al tuo server Nextcloud.
+I tuoi dati restano sul telefono. Nessuna pubblicità, nessuna analisi, nessun account, nessun tracciamento, backup Android disattivato. Il permesso Internet è usato solo per collegare l'app al tuo server Nextcloud o quando tocchi esplicitamente «Cerca online».
 
-Lingue: francese (predefinita) e inglese. Software libero con licenza AGPL-3.0-only.
+Lingue: francese (predefinita), inglese, tedesco, italiano e spagnolo, con selettore di lingua nell'app e selettore di tema chiaro/scuro/sistema. Software libero con licenza AGPL-3.0-only.

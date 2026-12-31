@@ -4,10 +4,10 @@ Vinarium es una aplicación Android autónoma para gestionar tu bodega: lleva el
 • Estructura de bodega idéntica a la aplicación Nextcloud Vinarium: bodega, estantería, compartimento, nivel y hueco (cinco niveles), con movimiento e intercambio de botellas
 • Estado de las botellas: en bodega, aparcada, consumida, regalada o perdida
 • Diario de cata: fecha, puntuación de 0,5 a 10, notas, ocasión, acompañantes y «volvería a comprarlo»
-• Escaneo local de códigos de barras EAN con la cámara (CameraX + ZXing, sin servicio externo)
+• Escaneo local de códigos de barras EAN con la cámara (CameraX + ZXing); búsqueda en línea opcional en Open Food Facts, solo al tocar «Buscar en línea» (el código de barras se envía entonces a openfoodfacts.org)
 • Fotos de etiquetas (anverso y reverso) y de catas
-• Sincronización Nextcloud opcional: en modo autónomo la app no realiza ninguna petición de red; en modo vinculado mantiene una copia local offline-first y se sincroniza con tu Vinarium en Nextcloud mediante contraseña de aplicación por HTTPS
+• Sincronización Nextcloud opcional: en modo autónomo la app no realiza ninguna petición de red; en modo vinculado mantiene una copia local offline-first y se sincroniza con tu Vinarium en Nextcloud mediante contraseña de aplicación por HTTPS — automáticamente en segundo plano cuando hay red, al abrir la app y al volver la conexión
 
-Tus datos permanecen en tu teléfono. Sin publicidad, sin analítica, sin cuenta, sin rastreo y con la copia de seguridad de Android desactivada. El permiso de Internet solo se usa si vinculas explícitamente la app a tu propio servidor Nextcloud.
+Tus datos permanecen en tu teléfono. Sin publicidad, sin analítica, sin cuenta, sin rastreo y con la copia de seguridad de Android desactivada. El permiso de Internet solo se usa para vincular la app a tu propio servidor Nextcloud o cuando tocas explícitamente «Buscar en línea».
 
-Idiomas: francés (predeterminado) e inglés. Software libre bajo licencia AGPL-3.0-only.
+Idiomas: francés (predeterminado), inglés, alemán, italiano y español, con selector de idioma en la app y selector de tema claro/oscuro/sistema. Software libre bajo licencia AGPL-3.0-only.

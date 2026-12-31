@@ -19,12 +19,17 @@ description: |
   • Bottle lifecycle: in storage, parked, consumed, gifted, lost
   • Tasting journal: date, rating from 0.5 to 10, notes, occasion, companions
     and "would buy again"
-  • Local EAN barcode scanning with the camera (no external lookup)
+  • Local EAN barcode scanning with the camera; optional online lookup on
+    Open Food Facts, only when you tap "Search online" (the barcode is then
+    sent to openfoodfacts.org, nothing else)
   • Label photos (front and back) and tasting photos
   • Optional Nextcloud sync: standalone mode makes no network requests;
     linked mode keeps an offline-first local mirror and synchronises with your
-    Nextcloud Vinarium using an app password over HTTPS
-  • French and English interface
+    Nextcloud Vinarium using an app password over HTTPS — automatically in
+    the background when a network is available, on opening the app and when
+    the network comes back
+  • French (default), English, German, Italian and Spanish interface, with an
+    in-app language selector and a light/dark/system theme selector
 
   No ads, no analytics, no account, no data collection. Open source under
   AGPL-3.0.
