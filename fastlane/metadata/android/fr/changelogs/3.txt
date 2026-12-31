@@ -1,0 +1,1 @@
+Version 1.0 : l'interface est désormais disponible en allemand, italien et espagnol aussi (français par défaut, anglais inclus) — l'app suit la langue d'Android. Nouveautés depuis 0.1 : synchronisation Nextcloud automatique en arrière-plan et recherche en ligne de code-barres (Open Food Facts) sur demande explicite.

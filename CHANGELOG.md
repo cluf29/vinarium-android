@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-31
+
+First stable release. Includes everything from 0.1.0 and 0.2.0 (standalone
+cellar manager, cellar layout, tasting journal, scan, optional Nextcloud sync
+— now automatic — and optional Open Food Facts barcode lookup).
+
+### Added
+
+- **German, Italian and Spanish interface translations**: all 378 strings are
+  translated; the app follows the Android system language or the per-app
+  language setting (Android 13+). French remains the default.
+- Locale parity unit test (`I18nParityTest`): every locale must keep the same
+  string keys and format placeholders as the French reference.
+
 ## [0.2.0] - 2026-12-31
 
 ### Added
