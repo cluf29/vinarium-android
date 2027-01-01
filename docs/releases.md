@@ -74,6 +74,13 @@ would be published:
    if the section is missing), builds `:app:assembleRelease` signed with the
    release keystore, renames the APK to `vinarium-vX.Y.Z.apk`, and creates
    the GitHub release with those notes.
+8. Publish the release on
+   [Zapstore](https://zapstore.dev/apps/ch.cluf.vinarium) with
+   [`zsp publish`](https://github.com/zapstore/zsp), run from a directory
+   that contains `zapstore.yaml`. Then run `zsp check` and confirm that the
+   published `versionCode` is the new one. The public indexer does follow the
+   repository, but at an undocumented pace and not reliably: do not wait for
+   it, publish every release by hand.
 
 ## When to release
 
