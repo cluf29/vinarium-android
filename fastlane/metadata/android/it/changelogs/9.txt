@@ -1,0 +1,1 @@
+Novità: progettista di cantina (unità frigo/scaffale, livelli × bottiglie, anteprima dal vivo) e backup locale: esporta/ripristina un unico .zip con cantine, bottiglie e foto.

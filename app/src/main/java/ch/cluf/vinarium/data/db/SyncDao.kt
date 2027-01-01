@@ -172,6 +172,7 @@ class SyncDao(private val helper: VinariumDb) {
             TABLE_SHELF -> {
                 values.put("cellar_id", requireParent(sql, TABLE_CELLAR, data, "cellarUuid", "cellarId"))
                 values.put("name", data.stringOrNull("name") ?: "")
+                values.put("kind", ShelfSync.kindFromServer(data).wire)
                 values.put("sort_order", data.intOrNull("sortOrder") ?: 0)
             }
 

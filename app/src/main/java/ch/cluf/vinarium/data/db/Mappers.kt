@@ -11,6 +11,7 @@ import ch.cluf.vinarium.data.model.Level
 import ch.cluf.vinarium.data.model.Producer
 import ch.cluf.vinarium.data.model.Purchase
 import ch.cluf.vinarium.data.model.Shelf
+import ch.cluf.vinarium.data.model.ShelfKind
 import ch.cluf.vinarium.data.model.Slot
 import ch.cluf.vinarium.data.model.SlotRow
 import ch.cluf.vinarium.data.model.Sweetness
@@ -69,6 +70,7 @@ internal fun Cursor.toShelf(): Shelf = Shelf(
     version = getLong(getColumnIndexOrThrow("version")),
     cellarId = getLong(getColumnIndexOrThrow("cellar_id")),
     name = getString(getColumnIndexOrThrow("name")),
+    kind = ShelfKind.fromWireOrShelf(stringOrNull("kind")),
     sortOrder = getInt(getColumnIndexOrThrow("sort_order")),
 )
 

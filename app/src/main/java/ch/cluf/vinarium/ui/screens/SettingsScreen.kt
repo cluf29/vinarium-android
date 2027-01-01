@@ -3,8 +3,13 @@
 
 package ch.cluf.vinarium.ui.screens
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.DocumentsContract
+import android.text.format.Formatter
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -52,6 +57,11 @@ import androidx.compose.ui.unit.dp
 import ch.cluf.vinarium.AppContainer
 import ch.cluf.vinarium.BuildConfig
 import ch.cluf.vinarium.R
+import ch.cluf.vinarium.data.backup.BackupCounts
+import ch.cluf.vinarium.data.backup.BackupErrorReason
+import ch.cluf.vinarium.data.backup.BackupException
+import ch.cluf.vinarium.data.backup.BackupNaming
+import ch.cluf.vinarium.data.backup.StagedBackup
 import ch.cluf.vinarium.data.pdf.InventoryPdfExporter
 import ch.cluf.vinarium.data.sync.CompleteLinkMode
 import ch.cluf.vinarium.data.sync.ConnectionTest
@@ -71,10 +81,13 @@ import ch.cluf.vinarium.ui.format.Formatters
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.IOException
 
 private enum class LinkDecisionMode {
     PULL_EMPTY_LOCAL,
@@ -87,11 +100,17 @@ private data class PendingDecision(
     val mode: LinkDecisionMode,
 )
 
+private data class PendingRestore(
+    val staged: StagedBackup,
+    val current: BackupCounts,
+)
+
 @Composable
 fun SettingsScreen(container: AppContainer, nav: AppNav) {
     val repository = container.repository
     val prefs = container.prefs
     val sync = container.syncEngine
+    val backupService = container.backupService
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val pdfExporter = remember(context) { InventoryPdfExporter(context) }
@@ -120,6 +139,9 @@ fun SettingsScreen(container: AppContainer, nav: AppNav) {
     var pendingDecision by remember { mutableStateOf<PendingDecision?>(null) }
     var confirmDisconnect by remember { mutableStateOf(false) }
     var pdfExporting by remember { mutableStateOf(false) }
+    var backupBusy by remember { mutableStateOf(false) }
+    var backupBusyLabel by remember { mutableStateOf<String?>(null) }
+    var pendingRestore by remember { mutableStateOf<PendingRestore?>(null) }
 
     DisposableEffect(Unit) {
         onDispose {
@@ -359,6 +381,155 @@ fun SettingsScreen(container: AppContainer, nav: AppNav) {
                 nav.showMessage(t.message ?: context.getString(R.string.error_generic))
             } finally {
                 pdfExporting = false
+            }
+        }
+    }
+
+    fun copyBackupTo(uri: Uri) {
+        if (backupBusy) return
+        backupBusy = true
+        backupBusyLabel = context.getString(R.string.backup_exporting)
+        scope.launch {
+            var tempFile: File? = null
+            try {
+                val export = withContext(Dispatchers.IO) {
+                    backupService.createExportArchive().also { tempFile = it.file }
+                }
+                val size = withContext(Dispatchers.IO) {
+                    val output = context.contentResolver.openOutputStream(uri, "w")
+                        ?: throw IOException("Cannot open backup destination")
+                    output.use { out ->
+                        export.file.inputStream().use { input -> input.copyTo(out) }
+                    }
+                    export.file.length()
+                }
+                val counts = export.manifest.counts
+                nav.showMessage(
+                    context.getString(
+                        R.string.backup_export_success,
+                        counts.bottles,
+                        counts.wines,
+                        counts.photos,
+                        Formatter.formatShortFileSize(context, size),
+                    ),
+                )
+            } catch (c: CancellationException) {
+                throw c
+            } catch (t: Throwable) {
+                withContext(Dispatchers.IO) {
+                    val deleted = runCatching {
+                        DocumentsContract.deleteDocument(context.contentResolver, uri)
+                    }.getOrDefault(false)
+                    if (!deleted) {
+                        try {
+                            context.contentResolver.delete(uri, null, null)
+                        } catch (_: Throwable) {
+                            // Best effort: the destination provider may not support deletion.
+                        }
+                    }
+                }
+                nav.showMessage(backupErrorMessage(context, t))
+            } finally {
+                val file = tempFile
+                if (file != null) {
+                    withContext(NonCancellable + Dispatchers.IO) { file.delete() }
+                }
+                backupBusy = false
+                backupBusyLabel = null
+            }
+        }
+    }
+
+    fun stageRestoreFrom(uri: Uri) {
+        if (backupBusy) return
+        if (prefs.linked) {
+            nav.showMessage(context.getString(R.string.backup_error_linked))
+            return
+        }
+        backupBusy = true
+        backupBusyLabel = context.getString(R.string.backup_importing)
+        scope.launch {
+            try {
+                val staged = withContext(Dispatchers.IO) {
+                    val input = context.contentResolver.openInputStream(uri)
+                        ?: throw IOException("Cannot open backup file")
+                    input.use { backupService.readForRestore(it) }
+                }
+                val current = withContext(Dispatchers.IO) { backupService.currentCounts() }
+                pendingRestore = PendingRestore(staged, current)
+            } catch (c: CancellationException) {
+                throw c
+            } catch (t: Throwable) {
+                nav.showMessage(backupErrorMessage(context, t))
+            } finally {
+                backupBusy = false
+                backupBusyLabel = null
+            }
+        }
+    }
+
+    val createBackupLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/zip"),
+    ) { uri ->
+        if (uri != null) copyBackupTo(uri)
+    }
+    val openBackupLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) stageRestoreFrom(uri)
+    }
+
+    fun startExportBackup() {
+        if (backupBusy) return
+        createBackupLauncher.launch(BackupNaming.fileName())
+    }
+
+    fun startRestoreBackup() {
+        if (backupBusy) return
+        if (prefs.linked) {
+            nav.showMessage(context.getString(R.string.backup_error_linked))
+            return
+        }
+        openBackupLauncher.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
+    }
+
+    fun cancelRestore() {
+        val pending = pendingRestore ?: return
+        pendingRestore = null
+        scope.launch {
+            withContext(Dispatchers.IO) { backupService.discardStaged(pending.staged) }
+        }
+    }
+
+    fun confirmRestore() {
+        val pending = pendingRestore ?: return
+        pendingRestore = null
+        if (backupBusy) {
+            pendingRestore = pending
+            return
+        }
+        if (prefs.linked) {
+            nav.showMessage(context.getString(R.string.backup_error_linked))
+            scope.launch { withContext(Dispatchers.IO) { backupService.discardStaged(pending.staged) } }
+            return
+        }
+        backupBusy = true
+        backupBusyLabel = context.getString(R.string.backup_restoring)
+        scope.launch {
+            try {
+                val manifest = withContext(Dispatchers.IO) { backupService.restore(pending.staged) }
+                val counts = manifest.counts
+                nav.showMessage(
+                    context.getString(R.string.backup_restore_success, counts.bottles, counts.wines),
+                )
+                container.notifyDataReplaced()
+            } catch (c: CancellationException) {
+                throw c
+            } catch (t: Throwable) {
+                nav.showMessage(backupErrorMessage(context, t))
+            } finally {
+                backupBusy = false
+                backupBusyLabel = null
             }
         }
     }
@@ -620,6 +791,58 @@ fun SettingsScreen(container: AppContainer, nav: AppNav) {
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_backup_section),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    text = stringResource(R.string.settings_backup_intro),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (linked) {
+                    Surface(
+                        shape = MaterialTheme.shapes.medium,
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.settings_backup_linked_notice),
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(10.dp),
+                        )
+                    }
+                }
+                if (backupBusy) {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    backupBusyLabel?.let {
+                        Text(
+                            text = it,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                OutlinedAccentButton(
+                    text = stringResource(R.string.settings_backup_export_button),
+                    onClick = { startExportBackup() },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !backupBusy && !busy,
+                )
+                DangerButton(
+                    text = stringResource(R.string.settings_backup_restore_button),
+                    onClick = { startRestoreBackup() },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !backupBusy && !busy && !linked,
+                )
+            }
+        }
+
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
@@ -722,6 +945,46 @@ fun SettingsScreen(container: AppContainer, nav: AppNav) {
         )
     }
 
+    val restore = pendingRestore
+    if (restore != null) {
+        AlertDialog(
+            onDismissRequest = { cancelRestore() },
+            title = { Text(stringResource(R.string.backup_restore_confirm_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        stringResource(
+                            R.string.backup_restore_confirm_file,
+                            restore.staged.manifest.counts.bottles,
+                            restore.staged.manifest.counts.wines,
+                            restore.staged.manifest.counts.photos,
+                        ),
+                    )
+                    Text(
+                        stringResource(
+                            R.string.backup_restore_confirm_current,
+                            restore.current.bottles,
+                            restore.current.wines,
+                        ),
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { confirmRestore() }) {
+                    Text(
+                        stringResource(R.string.backup_restore_confirm_action),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { cancelRestore() }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+
     if (languageDialogOpen) {
         SingleChoiceDialog(
             title = stringResource(R.string.settings_language),
@@ -762,6 +1025,24 @@ private fun themeModeLabelRes(mode: ThemeMode): Int = when (mode) {
     ThemeMode.SYSTEM -> R.string.settings_theme_system
     ThemeMode.LIGHT -> R.string.settings_theme_light
     ThemeMode.DARK -> R.string.settings_theme_dark
+}
+
+private fun backupErrorMessage(context: Context, error: Throwable): String = when (error) {
+    is BackupException -> when (error.reason) {
+        BackupErrorReason.NOT_A_ZIP -> context.getString(R.string.backup_error_not_zip)
+        BackupErrorReason.MISSING_MANIFEST -> context.getString(R.string.backup_error_missing_manifest)
+        BackupErrorReason.MISSING_DATA -> context.getString(R.string.backup_error_missing_data)
+        BackupErrorReason.UNSUPPORTED_SCHEMA ->
+            context.getString(R.string.backup_error_schema, error.detail ?: "?")
+        BackupErrorReason.CORRUPT_JSON -> context.getString(R.string.backup_error_corrupt_json)
+        BackupErrorReason.INVALID_DATA -> context.getString(R.string.backup_error_invalid_data)
+        BackupErrorReason.BROKEN_REFERENCE -> context.getString(R.string.backup_error_broken_reference)
+        BackupErrorReason.COUNTS_MISMATCH -> context.getString(R.string.backup_error_counts)
+        BackupErrorReason.TOO_LARGE -> context.getString(R.string.backup_error_too_large)
+        BackupErrorReason.INVALID_PHOTO -> context.getString(R.string.backup_error_invalid_photo)
+        BackupErrorReason.LINKED_MODE -> context.getString(R.string.backup_error_linked)
+    }
+    else -> error.message ?: context.getString(R.string.error_generic)
 }
 
 @Composable

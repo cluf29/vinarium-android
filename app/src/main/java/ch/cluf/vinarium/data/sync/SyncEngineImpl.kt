@@ -19,6 +19,7 @@ import ch.cluf.vinarium.data.db.toCellar
 import ch.cluf.vinarium.data.model.Cellar
 import ch.cluf.vinarium.data.model.LevelConfig
 import ch.cluf.vinarium.data.model.PhotoSide
+import ch.cluf.vinarium.data.model.ShelfKind
 import ch.cluf.vinarium.data.model.SlotRow
 import ch.cluf.vinarium.data.net.NextcloudClient
 import ch.cluf.vinarium.data.net.NextcloudHttpException
@@ -481,13 +482,18 @@ class SyncEngineImpl(
             val cellarId = cellarRow.id
             cellarIndexById[cellarId] = cellarIndex
             val shelfRows = db.queryList(
-                "SELECT id, name, sort_order FROM shelf WHERE cellar_id = ? ORDER BY sort_order ASC, id ASC",
+                "SELECT id, name, sort_order, kind FROM shelf WHERE cellar_id = ? ORDER BY sort_order ASC, id ASC",
                 arrayOf(cellarId.toString()),
-            ) { c -> Triple(c.getLong(0), c.getString(1), c.getInt(2)) }
+            ) { c ->
+                LocalShelfRow(
+                    id = c.getLong(0),
+                    name = c.getString(1),
+                    sortOrder = c.getInt(2),
+                    kind = ShelfKind.fromWireOrShelf(c.stringOrNull("kind")),
+                )
+            }
             val shelves = shelfRows.mapIndexed { shelfIndex, row ->
-                val shelfId = row.first
-                val shelfName = row.second
-                val shelfSort = row.third
+                val shelfId = row.id
                 shelfIndexById[shelfId] = shelfIndex
                 val compRows = db.queryList(
                     "SELECT id, label, sort_order FROM compartment WHERE shelf_id = ? ORDER BY sort_order ASC, id ASC",
@@ -513,7 +519,12 @@ class SyncEngineImpl(
                     }
                     LocalCompartmentSnapshot(label = label, sortOrder = compSort, levels = levels)
                 }
-                LocalShelfSnapshot(name = shelfName, sortOrder = shelfSort, compartments = compartments)
+                LocalShelfSnapshot(
+                    name = row.name,
+                    sortOrder = row.sortOrder,
+                    kind = row.kind,
+                    compartments = compartments,
+                )
             }
             LocalCellarSnapshot(
                 uuid = cellarRow.uuid,
@@ -660,11 +671,12 @@ class SyncEngineImpl(
             }
             val initialCount = minOf(desired.size, Defaults.MAX_COMPARTMENTS).coerceAtLeast(1)
             val baseLevels = desired.first().levels.ifEmpty { Defaults.DEFAULT_LEVELS_CONFIG }
-            val body = JSONObject().apply {
-                put("name", shelf.name)
-                put("compartmentCount", initialCount)
-                put("levelsConfig", levelsConfigJson(baseLevels))
-            }
+            val body = CellarApi.shelfCreateBody(
+                name = shelf.name,
+                compartmentCount = initialCount,
+                levelsConfig = baseLevels,
+                kind = shelf.kind,
+            )
             val shelfJson = client.requestJson("POST", CellarApi.shelvesPath(cellarId), body).jsonObject()
             val shelfId = shelfJson.optLong("id", -1L)
             if (shelfId <= 0L) throw IOException("Le serveur n'a pas renvoyé l'identifiant de l'étagère créée")
@@ -1304,9 +1316,17 @@ private data class LocalCompartmentSnapshot(
     val levels: List<LevelConfig>,
 )
 
+private data class LocalShelfRow(
+    val id: Long,
+    val name: String,
+    val sortOrder: Int,
+    val kind: ShelfKind,
+)
+
 private data class LocalShelfSnapshot(
     val name: String,
     val sortOrder: Int,
+    val kind: ShelfKind,
     val compartments: List<LocalCompartmentSnapshot>,
 )
 

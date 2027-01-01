@@ -69,6 +69,23 @@ enum class PhotoSide(val wire: String) {
 // Cellar structure
 // ---------------------------------------------------------------------------
 
+/** Storage unit type (`shelf.kind` on the Nextcloud Vinarium 0.11.0 model). */
+enum class ShelfKind(val wire: String) {
+    FRIDGE("fridge"),
+    SHELF("shelf"),
+    OTHER("other");
+
+    companion object {
+        val ALL: List<ShelfKind> = entries.toList()
+        val DEFAULT: ShelfKind = SHELF
+
+        fun fromWire(value: String?): ShelfKind? = entries.firstOrNull { it.wire == value }
+
+        /** Server payloads before 0.11.0 omit `kind`; unknown values fall back to [SHELF]. */
+        fun fromWireOrShelf(value: String?): ShelfKind = fromWire(value) ?: SHELF
+    }
+}
+
 data class Cellar(
     val id: Long,
     val uuid: String,
@@ -87,6 +104,7 @@ data class Shelf(
     val version: Long,
     val cellarId: Long,
     val name: String,
+    val kind: ShelfKind,
     val sortOrder: Int,
 )
 

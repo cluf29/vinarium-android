@@ -7,6 +7,7 @@ import ch.cluf.vinarium.core.BottleSort
 import ch.cluf.vinarium.core.DrinkStatus
 import ch.cluf.vinarium.data.model.BottleLocation
 import ch.cluf.vinarium.data.model.BottleStatus
+import ch.cluf.vinarium.data.model.ShelfKind
 import ch.cluf.vinarium.data.model.SlotRow
 import ch.cluf.vinarium.data.model.Sweetness
 import ch.cluf.vinarium.data.model.WineColor
@@ -98,3 +99,24 @@ fun drinkWindowLabel(from: Int?, until: Int?): String = when {
 
 @Composable
 fun bottleSizeLabel(ml: Int): String = stringResource(R.string.bottle_size_format, ml)
+
+@Composable
+fun shelfKindLabel(kind: ShelfKind): String = stringResource(
+    when (kind) {
+        ShelfKind.FRIDGE -> R.string.cellar_kind_fridge
+        ShelfKind.SHELF -> R.string.cellar_kind_shelf
+        ShelfKind.OTHER -> R.string.cellar_kind_other
+    },
+)
+
+fun shelfKindIcon(kind: ShelfKind): Int = when (kind) {
+    ShelfKind.FRIDGE -> R.drawable.ic_shelf_fridge
+    ShelfKind.SHELF -> R.drawable.ic_shelf_rack
+    ShelfKind.OTHER -> R.drawable.ic_shelf_other
+}
+
+fun shelfDefaultNameRes(kind: ShelfKind): Int = when (kind) {
+    ShelfKind.FRIDGE -> R.string.default_fridge_name
+    ShelfKind.SHELF -> R.string.default_shelf_name
+    ShelfKind.OTHER -> R.string.default_other_shelf_name
+}

@@ -1,0 +1,1 @@
+Neu: Keller-Designer (Kühlschrank-/Regal-Einheiten, Ebenen × Flaschen, Live-Vorschau) und lokale Sicherung: Export/Wiederherstellung einer .zip mit allen Kellern, Flaschen und Fotos.

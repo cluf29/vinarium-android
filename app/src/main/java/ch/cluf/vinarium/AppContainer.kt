@@ -2,11 +2,14 @@ package ch.cluf.vinarium
 
 import android.content.Context
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import ch.cluf.vinarium.core.DefaultLabels
+import ch.cluf.vinarium.data.backup.BackupService
 import ch.cluf.vinarium.data.db.SyncDao
 import ch.cluf.vinarium.data.db.VinariumDb
+import ch.cluf.vinarium.data.model.ShelfKind
 import ch.cluf.vinarium.data.net.OpenFoodFactsClient
 import ch.cluf.vinarium.data.photo.PhotoStore
 import ch.cluf.vinarium.data.repo.VinariumRepository
@@ -35,8 +38,14 @@ class AppContainer private constructor(context: Context) {
         override val cellarName: String
             get() = localizedContext().getString(R.string.default_cellar_name)
 
-        override fun shelfName(indexOneBased: Int): String =
-            localizedContext().getString(R.string.default_shelf_name, indexOneBased)
+        override fun shelfName(kind: ShelfKind, indexOneBased: Int): String {
+            val res = when (kind) {
+                ShelfKind.FRIDGE -> R.string.default_fridge_name
+                ShelfKind.SHELF -> R.string.default_shelf_name
+                ShelfKind.OTHER -> R.string.default_other_shelf_name
+            }
+            return localizedContext().getString(res, indexOneBased)
+        }
 
         override fun compartmentLabel(indexOneBased: Int): String =
             localizedContext().getString(R.string.default_compartment_label, indexOneBased)
@@ -47,6 +56,9 @@ class AppContainer private constructor(context: Context) {
     val repository: VinariumRepository = VinariumRepository(db, prefs, photoStore, defaultLabels)
     val openFoodFacts: OpenFoodFactsClient = OpenFoodFactsClient()
 
+    /** Local backup export/restore orchestration. */
+    val backupService: BackupService = BackupService(appContext, db, prefs, photoStore, BuildConfig.VERSION_NAME)
+
     /** Sync facade backed by the real Nextcloud sync engine. */
     val syncEngine: SyncEngine = SyncEngineImpl(prefs, syncDao, repository, photoStore, defaultLabels)
 
@@ -54,9 +66,17 @@ class AppContainer private constructor(context: Context) {
     var themeMode: ThemeMode by mutableStateOf(prefs.themeMode)
         private set
 
+    /** Incremented after a full data replacement so every screen reloads. */
+    var dataRevision: Int by mutableIntStateOf(0)
+        private set
+
     fun updateThemeMode(mode: ThemeMode) {
         prefs.themeMode = mode
         themeMode = mode
+    }
+
+    fun notifyDataReplaced() {
+        dataRevision++
     }
 
     companion object {

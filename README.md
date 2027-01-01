@@ -17,8 +17,15 @@ Android backup is disabled. Open source under **AGPL-3.0-only**.
 - **Multiple cellars**, each with its own location and ISO currency (CHF,
   EUR, USD, GBP or any 3-letter code; default EUR): cellar selector, create,
   rename, delete. The purchase form defaults to the active cellar currency.
-- **Cellar layout** matching the Nextcloud Vinarium app: cellar → shelf →
-  compartment → level → slot (five levels). Bottles can be moved or swapped.
+- **Cellar designer**: storage units with a type (wine fridge, shelf, other),
+  levels × bottles per level, optional double depth and a live grid preview;
+  unit headers show an icon and the dimensions. Matches the Nextcloud
+  Vinarium layout model: cellar → unit → compartment → level → slot. Bottles
+  can be moved or swapped.
+- **Local backup**: Settings → Local backup exports the whole cellar (cellars,
+  structure, catalog, purchases, bottles, tastings, photos) into a single
+  `.zip` through the system file picker — no network, no permission, no
+  Nextcloud secret — and restores it after validation and confirmation.
 - **Bottle lifecycle**: in storage, parked, consumed, gifted, lost; restore
   or delete a bottle.
 - **Tasting journal**: date, rating from 0.5 to 10, notes, occasion,

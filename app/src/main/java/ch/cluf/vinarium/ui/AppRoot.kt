@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -157,76 +158,78 @@ fun VinariumAppRoot(container: AppContainer) {
         },
     ) { innerPadding ->
         Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
-            if (stack.isEmpty()) {
-                when (tab) {
-                    MainTab.INVENTORY -> InventoryScreen(container = container, nav = nav)
-                    MainTab.CELLAR -> CellarScreen(container = container, nav = nav)
-                    MainTab.TASTINGS -> TastingsScreen(container = container, nav = nav)
-                    MainTab.SETTINGS -> SettingsScreen(container = container, nav = nav)
-                }
-            } else {
-                when (val dest = stack.last()) {
-                    is Dest.BottleDetail -> BottleDetailScreen(
-                        container = container,
-                        nav = nav,
-                        bottleId = dest.bottleId,
-                    )
-                    is Dest.AddWizard -> AddWizardScreen(
-                        container = container,
-                        nav = nav,
-                        presetBarcode = dest.barcode,
-                        presetVintageId = dest.vintageId,
-                        presetWineId = dest.wineId,
-                        presetLookup = dest.lookup,
-                    )
-                    Dest.Scan -> ScanScreen(container = container, nav = nav)
-                    is Dest.SlotPicker -> SlotPickerScreen(
-                        container = container,
-                        nav = nav,
-                        bottleId = dest.bottleId,
-                    )
-                    is Dest.SwapPicker -> SwapPickerScreen(
-                        container = container,
-                        nav = nav,
-                        bottleId = dest.bottleId,
-                    )
-                    Dest.Catalog -> CatalogScreen(
-                        container = container,
-                        nav = nav,
-                        showProducers = catalogShowProducers,
-                        onShowProducersChange = { catalogShowProducers = it },
-                    )
-                    is Dest.WineDetail -> WineDetailScreen(
-                        container = container,
-                        nav = nav,
-                        wineId = dest.wineId,
-                    )
-                    is Dest.EditProducer -> EditProducerScreen(
-                        container = container,
-                        nav = nav,
-                        producerId = dest.producerId,
-                    )
-                    is Dest.EditWine -> EditWineScreen(
-                        container = container,
-                        nav = nav,
-                        wineId = dest.wineId,
-                    )
-                    is Dest.EditVintage -> EditVintageScreen(
-                        container = container,
-                        nav = nav,
-                        vintageId = dest.vintageId,
-                    )
-                    is Dest.TastingDetail -> TastingDetailScreen(
-                        container = container,
-                        nav = nav,
-                        tastingId = dest.tastingId,
-                    )
-                    is Dest.TastingEdit -> TastingEditScreen(
-                        container = container,
-                        nav = nav,
-                        tastingId = dest.tastingId,
-                        bottleId = dest.bottleId,
-                    )
+            key(container.dataRevision) {
+                if (stack.isEmpty()) {
+                    when (tab) {
+                        MainTab.INVENTORY -> InventoryScreen(container = container, nav = nav)
+                        MainTab.CELLAR -> CellarScreen(container = container, nav = nav)
+                        MainTab.TASTINGS -> TastingsScreen(container = container, nav = nav)
+                        MainTab.SETTINGS -> SettingsScreen(container = container, nav = nav)
+                    }
+                } else {
+                    when (val dest = stack.last()) {
+                        is Dest.BottleDetail -> BottleDetailScreen(
+                            container = container,
+                            nav = nav,
+                            bottleId = dest.bottleId,
+                        )
+                        is Dest.AddWizard -> AddWizardScreen(
+                            container = container,
+                            nav = nav,
+                            presetBarcode = dest.barcode,
+                            presetVintageId = dest.vintageId,
+                            presetWineId = dest.wineId,
+                            presetLookup = dest.lookup,
+                        )
+                        Dest.Scan -> ScanScreen(container = container, nav = nav)
+                        is Dest.SlotPicker -> SlotPickerScreen(
+                            container = container,
+                            nav = nav,
+                            bottleId = dest.bottleId,
+                        )
+                        is Dest.SwapPicker -> SwapPickerScreen(
+                            container = container,
+                            nav = nav,
+                            bottleId = dest.bottleId,
+                        )
+                        Dest.Catalog -> CatalogScreen(
+                            container = container,
+                            nav = nav,
+                            showProducers = catalogShowProducers,
+                            onShowProducersChange = { catalogShowProducers = it },
+                        )
+                        is Dest.WineDetail -> WineDetailScreen(
+                            container = container,
+                            nav = nav,
+                            wineId = dest.wineId,
+                        )
+                        is Dest.EditProducer -> EditProducerScreen(
+                            container = container,
+                            nav = nav,
+                            producerId = dest.producerId,
+                        )
+                        is Dest.EditWine -> EditWineScreen(
+                            container = container,
+                            nav = nav,
+                            wineId = dest.wineId,
+                        )
+                        is Dest.EditVintage -> EditVintageScreen(
+                            container = container,
+                            nav = nav,
+                            vintageId = dest.vintageId,
+                        )
+                        is Dest.TastingDetail -> TastingDetailScreen(
+                            container = container,
+                            nav = nav,
+                            tastingId = dest.tastingId,
+                        )
+                        is Dest.TastingEdit -> TastingEditScreen(
+                            container = container,
+                            nav = nav,
+                            tastingId = dest.tastingId,
+                            bottleId = dest.bottleId,
+                        )
+                    }
                 }
             }
         }

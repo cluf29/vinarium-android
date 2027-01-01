@@ -3,6 +3,8 @@
 
 package ch.cluf.vinarium.ui.screens
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -27,6 +29,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -62,12 +65,15 @@ import ch.cluf.vinarium.AppContainer
 import ch.cluf.vinarium.R
 import ch.cluf.vinarium.core.Currencies
 import ch.cluf.vinarium.core.Defaults
+import ch.cluf.vinarium.core.ShelfDesigner
 import ch.cluf.vinarium.data.model.BottleDetail
 import ch.cluf.vinarium.data.model.Cellar
 import ch.cluf.vinarium.data.model.CellarTree
 import ch.cluf.vinarium.data.model.LevelConfig
+import ch.cluf.vinarium.data.model.ShelfKind
 import ch.cluf.vinarium.data.model.SlotRow
 import ch.cluf.vinarium.data.model.SlotWithOccupant
+import ch.cluf.vinarium.data.model.WineColor
 import ch.cluf.vinarium.ui.AppNav
 import ch.cluf.vinarium.ui.Dest
 import ch.cluf.vinarium.ui.components.ConfirmDialog
@@ -79,6 +85,9 @@ import ch.cluf.vinarium.ui.components.NumberStepper
 import ch.cluf.vinarium.ui.components.OutlinedAccentButton
 import ch.cluf.vinarium.ui.components.TextInputDialog
 import ch.cluf.vinarium.ui.components.WineColorDot
+import ch.cluf.vinarium.ui.format.shelfDefaultNameRes
+import ch.cluf.vinarium.ui.format.shelfKindIcon
+import ch.cluf.vinarium.ui.format.shelfKindLabel
 import ch.cluf.vinarium.ui.format.slotRowLabel
 import ch.cluf.vinarium.ui.theme.wineColor
 import kotlinx.coroutines.Dispatchers
@@ -99,7 +108,7 @@ private sealed interface CellarDialog {
     data object EditCellar : CellarDialog
     data object DeleteCellar : CellarDialog
     data object CreateShelf : CellarDialog
-    data class RenameShelf(val shelfId: Long, val current: String) : CellarDialog
+    data class RenameShelf(val shelfId: Long, val current: String, val kind: ShelfKind) : CellarDialog
     data class DeleteShelf(val shelfId: Long, val name: String) : CellarDialog
     data class RenameCompartment(val id: Long, val current: String) : CellarDialog
     data class ReconfigureCompartment(
@@ -330,7 +339,13 @@ fun CellarScreen(container: AppContainer, nav: AppNav) {
                             launchCellar({ repository.reorderShelves(ids) }) { reloadKey++ }
                         }
                     },
-                    onRename = { dialog = CellarDialog.RenameShelf(shelf.shelf.id, shelf.shelf.name) },
+                    onRename = {
+                        dialog = CellarDialog.RenameShelf(
+                            shelf.shelf.id,
+                            shelf.shelf.name,
+                            shelf.shelf.kind,
+                        )
+                    },
                     onDelete = { dialog = CellarDialog.DeleteShelf(shelf.shelf.id, shelf.shelf.name) },
                     onAddCompartment = {
                         launchCellar({ repository.addCompartment(shelf.shelf.id) }) { reloadKey++ }
@@ -521,11 +536,12 @@ fun CellarScreen(container: AppContainer, nav: AppNav) {
         }
         CellarDialog.CreateShelf -> {
             CreateShelfDialog(
+                existingKinds = tree?.shelves?.map { it.shelf.kind }.orEmpty(),
                 onDismiss = { dialog = null },
-                onCreate = { name, compartmentCount, levels ->
+                onCreate = { name, kind, compartmentCount, levels ->
                     try {
                         withContext(Dispatchers.IO) {
-                            repository.createShelf(name, compartmentCount, levels)
+                            repository.createShelf(name, compartmentCount, levels, kind)
                         }
                         reloadKey++
                         null
@@ -537,16 +553,16 @@ fun CellarScreen(container: AppContainer, nav: AppNav) {
             )
         }
         is CellarDialog.RenameShelf -> {
-            TextInputDialog(
+            ShelfEditDialog(
                 title = stringResource(R.string.cellar_shelf_rename_title),
-                label = stringResource(R.string.label_name),
-                initialValue = activeDialog.current,
+                initialName = activeDialog.current,
+                initialKind = activeDialog.kind,
                 confirmLabel = stringResource(R.string.action_save),
-                onConfirm = { name ->
-                    dialog = null
-                    launchCellar({ repository.updateShelf(activeDialog.shelfId, name) }) { reloadKey++ }
-                },
                 onDismiss = { dialog = null },
+                onConfirm = { name, kind ->
+                    dialog = null
+                    launchCellar({ repository.updateShelf(activeDialog.shelfId, name, kind) }) { reloadKey++ }
+                },
             )
         }
         is CellarDialog.DeleteShelf -> {
@@ -639,6 +655,13 @@ private fun ShelfCard(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    painter = painterResource(shelfKindIcon(shelf.shelf.kind)),
+                    contentDescription = shelfKindLabel(shelf.shelf.kind),
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(22.dp),
+                )
+                Spacer(Modifier.width(8.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = shelf.shelf.name,
@@ -646,6 +669,18 @@ private fun ShelfCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    val dimensions = ShelfDesigner.dimensions(shelf)
+                    if (dimensions.levels > 0) {
+                        Text(
+                            text = stringResource(
+                                R.string.cellar_unit_dimensions,
+                                dimensions.levels,
+                                dimensions.bottlesPerLevel,
+                            ) + " · " + stringResource(R.string.cellar_unit_places, dimensions.places),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     Text(
                         text = stringResource(
                             R.string.cellar_occupied,
@@ -1039,17 +1074,51 @@ private fun CellarFormDialog(
 
 @Composable
 private fun CreateShelfDialog(
+    existingKinds: List<ShelfKind>,
     onDismiss: () -> Unit,
-    onCreate: suspend (name: String, compartments: Int, levels: List<LevelConfig>) -> String?,
+    onCreate: suspend (name: String, kind: ShelfKind, compartments: Int, levels: List<LevelConfig>) -> String?,
     onFinished: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    var name by remember { mutableStateOf("") }
-    var compartments by remember { mutableIntStateOf(Defaults.DEFAULT_COMPARTMENTS) }
-    var levels by remember { mutableStateOf(Defaults.DEFAULT_LEVELS_CONFIG) }
+    var step by remember { mutableIntStateOf(1) }
+    var kind by remember { mutableStateOf(ShelfKind.SHELF) }
+    val fridgeDefault = stringResource(
+        R.string.default_fridge_name,
+        ShelfDesigner.nextUnitNumber(existingKinds, ShelfKind.FRIDGE),
+    )
+    val shelfDefault = stringResource(
+        R.string.default_shelf_name,
+        ShelfDesigner.nextUnitNumber(existingKinds, ShelfKind.SHELF),
+    )
+    val otherDefault = stringResource(
+        R.string.default_other_shelf_name,
+        ShelfDesigner.nextUnitNumber(existingKinds, ShelfKind.OTHER),
+    )
+    fun defaultNameFor(k: ShelfKind): String = when (k) {
+        ShelfKind.FRIDGE -> fridgeDefault
+        ShelfKind.SHELF -> shelfDefault
+        ShelfKind.OTHER -> otherDefault
+    }
+    var name by remember { mutableStateOf(shelfDefault) }
+    var levels by remember {
+        mutableStateOf(
+            ShelfDesigner.uniformLevels(
+                ShelfDesigner.DEFAULT_LEVELS,
+                ShelfDesigner.DEFAULT_BOTTLES_PER_LEVEL,
+                doubleDepth = false,
+            ),
+        )
+    }
+    var compartments by remember { mutableIntStateOf(1) }
+    var advancedExpanded by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val nameRequired = stringResource(R.string.add_name_required)
+    val doubleDepth = ShelfDesigner.isDoubleDepth(levels)
+    val bottlesPerLevel = ShelfDesigner.bottlesPerLevel(levels)
+    val places = compartments * Defaults.slotsPerCompartment(levels)
+    val dimensionsLabel = stringResource(R.string.cellar_unit_dimensions, levels.size, bottlesPerLevel)
+    val placesLabel = stringResource(R.string.cellar_unit_places, places)
 
     Dialog(onDismissRequest = { if (!saving) onDismiss() }) {
         Surface(
@@ -1067,32 +1136,120 @@ private fun CreateShelfDialog(
                     text = stringResource(R.string.cellar_shelf_create_title),
                     style = MaterialTheme.typography.titleLarge,
                 )
-                FormField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = stringResource(R.string.label_name) + " *",
-                )
                 Text(
-                    text = stringResource(R.string.cellar_shelf_compartments),
+                    text = stringResource(R.string.cellar_designer_step, step, 2),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                NumberStepper(
-                    label = stringResource(R.string.cellar_shelf_compartments_range),
-                    value = compartments,
-                    range = 1..Defaults.MAX_COMPARTMENTS,
-                    onValueChange = { compartments = it },
-                    enabled = !saving,
-                )
-                Text(
-                    text = stringResource(R.string.cellar_levels_add_title),
-                    style = MaterialTheme.typography.titleSmall,
-                )
-                LevelConfigEditor(
-                    levels = levels,
-                    onLevelsChange = { levels = it },
-                    enabled = !saving,
-                )
+                if (step == 1) {
+                    Text(
+                        text = stringResource(R.string.cellar_designer_type_title),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    ShelfKindCards(
+                        selected = kind,
+                        enabled = !saving,
+                        onSelect = { next ->
+                            val previousAuto = defaultNameFor(kind)
+                            kind = next
+                            if (name.isBlank() || name == previousAuto) {
+                                name = defaultNameFor(next)
+                            }
+                        },
+                    )
+                    FormField(
+                        value = name,
+                        onValueChange = { name = it },
+                        label = stringResource(R.string.label_name) + " *",
+                        enabled = !saving,
+                    )
+                } else {
+                    Text(
+                        text = stringResource(R.string.cellar_designer_dimensions_title),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    NumberStepper(
+                        label = stringResource(R.string.cellar_designer_levels),
+                        value = levels.size,
+                        range = ShelfDesigner.MIN_LEVELS..ShelfDesigner.MAX_LEVELS,
+                        onValueChange = { levels = ShelfDesigner.withLevelCount(levels, it) },
+                        enabled = !saving,
+                    )
+                    NumberStepper(
+                        label = stringResource(R.string.cellar_designer_bottles_per_level),
+                        value = bottlesPerLevel,
+                        range = ShelfDesigner.MIN_BOTTLES_PER_LEVEL..ShelfDesigner.MAX_BOTTLES_PER_LEVEL,
+                        onValueChange = {
+                            levels = ShelfDesigner.withBottlesPerLevel(levels, it, doubleDepth)
+                        },
+                        enabled = !saving,
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(
+                            checked = doubleDepth,
+                            enabled = !saving,
+                            onCheckedChange = { levels = ShelfDesigner.withDoubleDepth(levels, it) },
+                        )
+                        Text(
+                            text = stringResource(R.string.cellar_designer_double_depth),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                    Text(
+                        text = "$dimensionsLabel · $placesLabel",
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
+                        text = stringResource(R.string.cellar_designer_preview),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    ShelfGridPreview(levels = levels)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        TextButton(
+                            onClick = { advancedExpanded = !advancedExpanded },
+                            enabled = !saving,
+                        ) {
+                            Text(stringResource(R.string.cellar_designer_advanced))
+                            Spacer(Modifier.width(4.dp))
+                            Icon(
+                                painter = painterResource(
+                                    if (advancedExpanded) R.drawable.ic_chevron_up else R.drawable.ic_chevron_down,
+                                ),
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
+                    if (advancedExpanded) {
+                        Text(
+                            text = stringResource(R.string.cellar_shelf_compartments),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        NumberStepper(
+                            label = stringResource(R.string.cellar_shelf_compartments_range),
+                            value = compartments,
+                            range = 1..Defaults.MAX_COMPARTMENTS,
+                            onValueChange = { compartments = it },
+                            enabled = !saving,
+                        )
+                        Text(
+                            text = stringResource(R.string.cellar_levels_add_title),
+                            style = MaterialTheme.typography.titleSmall,
+                        )
+                        LevelConfigEditor(
+                            levels = levels,
+                            onLevelsChange = { levels = it },
+                            enabled = !saving,
+                        )
+                    }
+                }
                 if (error != null) {
                     Text(
                         text = error!!,
@@ -1104,35 +1261,230 @@ private fun CreateShelfDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End,
                 ) {
-                    TextButton(onClick = onDismiss, enabled = !saving) {
-                        Text(stringResource(R.string.action_cancel))
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    Button(
-                        onClick = {
-                            if (name.isBlank()) {
-                                error = nameRequired
-                            } else {
-                                saving = true
-                                scope.launch {
-                                    val message = onCreate(name.trim(), compartments, levels)
-                                    saving = false
-                                    if (message == null) {
-                                        onFinished()
-                                    } else {
-                                        error = message
+                    if (step == 1) {
+                        TextButton(onClick = onDismiss, enabled = !saving) {
+                            Text(stringResource(R.string.action_cancel))
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Button(
+                            onClick = {
+                                if (name.isBlank()) {
+                                    error = nameRequired
+                                } else {
+                                    error = null
+                                    step = 2
+                                }
+                            },
+                            enabled = !saving,
+                        ) {
+                            Text(stringResource(R.string.action_continue))
+                        }
+                    } else {
+                        TextButton(
+                            onClick = {
+                                error = null
+                                step = 1
+                            },
+                            enabled = !saving,
+                        ) {
+                            Text(stringResource(R.string.action_back))
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Button(
+                            onClick = {
+                                if (name.isBlank()) {
+                                    error = nameRequired
+                                } else {
+                                    saving = true
+                                    scope.launch {
+                                        val message = onCreate(name.trim(), kind, compartments, levels)
+                                        saving = false
+                                        if (message == null) {
+                                            onFinished()
+                                        } else {
+                                            error = message
+                                        }
                                     }
                                 }
-                            }
-                        },
-                        enabled = !saving,
-                    ) {
-                        Text(stringResource(R.string.action_save))
+                            },
+                            enabled = !saving,
+                        ) {
+                            Text(stringResource(R.string.action_save))
+                        }
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun ShelfEditDialog(
+    title: String,
+    initialName: String,
+    initialKind: ShelfKind,
+    confirmLabel: String,
+    onDismiss: () -> Unit,
+    onConfirm: (name: String, kind: ShelfKind) -> Unit,
+) {
+    var name by remember { mutableStateOf(initialName) }
+    var kind by remember { mutableStateOf(initialKind) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val nameRequired = stringResource(R.string.add_name_required)
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = MaterialTheme.shapes.large,
+            tonalElevation = 6.dp,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(text = title, style = MaterialTheme.typography.titleLarge)
+                FormField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = stringResource(R.string.label_name) + " *",
+                )
+                Text(
+                    text = stringResource(R.string.cellar_designer_type_title),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                ShelfKindCards(selected = kind, enabled = true, onSelect = { kind = it })
+                if (error != null) {
+                    Text(
+                        text = error!!,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    TextButton(onClick = onDismiss) {
+                        Text(stringResource(R.string.action_cancel))
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Button(
+                        onClick = {
+                            val clean = name.trim()
+                            if (clean.isEmpty()) error = nameRequired else onConfirm(clean, kind)
+                        },
+                    ) {
+                        Text(confirmLabel)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ShelfKindCards(
+    selected: ShelfKind,
+    enabled: Boolean,
+    onSelect: (ShelfKind) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        ShelfKind.ALL.forEach { kind ->
+            val active = kind == selected
+            Surface(
+                onClick = { onSelect(kind) },
+                enabled = enabled,
+                shape = MaterialTheme.shapes.medium,
+                color = if (active) {
+                    MaterialTheme.colorScheme.primaryContainer
+                } else {
+                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                },
+                contentColor = if (active) {
+                    MaterialTheme.colorScheme.onPrimaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
+                border = BorderStroke(
+                    if (active) 2.dp else 1.dp,
+                    if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                ),
+                modifier = Modifier.weight(1f),
+            ) {
+                Column(
+                    modifier = Modifier.padding(vertical = 10.dp, horizontal = 2.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(shelfKindIcon(kind)),
+                        contentDescription = null,
+                        modifier = Modifier.size(24.dp),
+                    )
+                    Text(
+                        text = shelfKindLabel(kind),
+                        style = MaterialTheme.typography.labelSmall,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ShelfGridPreview(levels: List<LevelConfig>, modifier: Modifier = Modifier) {
+    val frontColor = wineColor(WineColor.RED)
+    val backColor = frontColor.copy(alpha = 0.4f)
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(10.dp)
+                .horizontalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            levels.forEach { level ->
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        repeat(level.columnsFront.coerceAtLeast(0)) {
+                            PreviewBottleDot(color = frontColor)
+                        }
+                    }
+                    val back = level.columnsBack ?: 0
+                    if (back > 0) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                            repeat(back) {
+                                PreviewBottleDot(color = backColor)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PreviewBottleDot(color: androidx.compose.ui.graphics.Color) {
+    Box(
+        modifier = Modifier
+            .size(9.dp)
+            .clip(RoundedCornerShape(50))
+            .background(color),
+    )
 }
 
 @Composable

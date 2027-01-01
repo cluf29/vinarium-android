@@ -1,6 +1,7 @@
 package ch.cluf.vinarium.core
 
 import ch.cluf.vinarium.data.model.LevelConfig
+import ch.cluf.vinarium.data.model.ShelfKind
 
 /**
  * Default standalone cellar layout, mirroring the Nextcloud Vinarium defaults:
@@ -80,6 +81,7 @@ object Defaults {
  */
 interface DefaultLabels {
     val cellarName: String
-    fun shelfName(indexOneBased: Int): String
+    fun shelfName(indexOneBased: Int): String = shelfName(ShelfKind.SHELF, indexOneBased)
+    fun shelfName(kind: ShelfKind, indexOneBased: Int): String
     fun compartmentLabel(indexOneBased: Int): String
 }

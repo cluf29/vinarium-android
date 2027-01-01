@@ -1,5 +1,7 @@
 package ch.cluf.vinarium.data.sync
 
+import ch.cluf.vinarium.data.model.LevelConfig
+import ch.cluf.vinarium.data.model.ShelfKind
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -46,6 +48,38 @@ class CellarApiTest {
         val clearLocation = CellarApi.updateBody(location = null, updateLocation = true)
         assertTrue(clearLocation.has("location"))
         assertTrue(clearLocation.isNull("location"))
+    }
+
+    @Test
+    fun `shelf create body carries kind, compartments and levels config`() {
+        val body = CellarApi.shelfCreateBody(
+            name = "Frigo 1",
+            compartmentCount = 2,
+            levelsConfig = listOf(
+                LevelConfig(columnsFront = 6, columnsBack = 6),
+                LevelConfig(columnsFront = 4, columnsBack = null),
+            ),
+            kind = ShelfKind.FRIDGE,
+        )
+        assertEquals("Frigo 1", body.getString("name"))
+        assertEquals(2, body.getInt("compartmentCount"))
+        assertEquals("fridge", body.getString("kind"))
+        val levels = body.getJSONArray("levelsConfig")
+        assertEquals(2, levels.length())
+        assertEquals(6, levels.getJSONObject(0).getInt("columnsFront"))
+        assertEquals(6, levels.getJSONObject(0).getInt("columnsBack"))
+        assertEquals(4, levels.getJSONObject(1).getInt("columnsFront"))
+        assertTrue(levels.getJSONObject(1).isNull("columnsBack"))
+
+        val defaultKind = CellarApi.shelfCreateBody("Étagère 1", 1, listOf(LevelConfig(6)))
+        assertEquals("shelf", defaultKind.getString("kind"))
+    }
+
+    @Test
+    fun `shelf kind parser tolerates pre-011 server payloads`() {
+        assertEquals(ShelfKind.FRIDGE, CellarApi.shelfKind(JSONObject().put("kind", "fridge")))
+        assertEquals(ShelfKind.SHELF, CellarApi.shelfKind(JSONObject().put("name", "Shelf 1")))
+        assertEquals(ShelfKind.SHELF, CellarApi.shelfKind(JSONObject().put("kind", "invalid")))
     }
 
     @Test

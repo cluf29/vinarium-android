@@ -1,0 +1,1 @@
+Nouveau : concepteur de cave (unités frigo/étagère, niveaux × bouteilles, aperçu en direct) et sauvegarde locale : exporter/restaurer un seul .zip avec toutes les caves, bouteilles et photos.

@@ -1,0 +1,1 @@
+Novedad: diseñador de bodega (unidades nevera/estantería, niveles × botellas, vista previa en directo) y copia local: exporta/restaura un único .zip con bodegas, botellas y fotos.

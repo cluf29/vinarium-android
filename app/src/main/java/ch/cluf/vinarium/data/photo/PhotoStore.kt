@@ -188,6 +188,49 @@ class PhotoStore(context: Context) {
         root.listFiles()?.forEach { it.deleteRecursively() }
     }
 
+    /** Lists every regular file under the photo root as sorted relative paths. */
+    fun listAll(): List<String> {
+        if (!root.isDirectory) return emptyList()
+        val base = root.canonicalPath + File.separator
+        return root.walkTopDown()
+            .filter { it.isFile && !it.name.endsWith(".tmp") }
+            .map { it.canonicalPath.removePrefix(base).replace(File.separatorChar, '/') }
+            .sorted()
+            .toList()
+    }
+
+    /**
+     * Replaces the whole photo tree with [stagedDir] (a directory laid out like
+     * the photo root). Returns a token whose [Replacement.commit] deletes the
+     * old files and whose [Replacement.rollback] restores them on failure.
+     */
+    fun swapIn(stagedDir: File): Replacement {
+        if (!stagedDir.isDirectory) throw IOException("Staged photo directory missing")
+        val parent = root.parentFile ?: throw IOException("Photo root has no parent directory")
+        val backupDir = File(parent, "$ROOT_DIR.pre-restore")
+        if (backupDir.exists()) backupDir.deleteRecursively()
+        val hadRoot = root.exists()
+        if (hadRoot && !root.renameTo(backupDir)) {
+            throw IOException("Cannot move current photo directory aside")
+        }
+        if (!stagedDir.renameTo(root)) {
+            if (hadRoot) backupDir.renameTo(root)
+            throw IOException("Cannot install restored photo directory")
+        }
+        return Replacement(backupDir)
+    }
+
+    inner class Replacement internal constructor(private val backupDir: File) {
+        fun commit() {
+            if (backupDir.exists()) backupDir.deleteRecursively()
+        }
+
+        fun rollback() {
+            if (root.exists()) root.deleteRecursively()
+            if (backupDir.exists()) backupDir.renameTo(root)
+        }
+    }
+
     private fun openBytes(uri: Uri): ByteArray? {
         return try {
             resolver.openInputStream(uri)?.use { input ->

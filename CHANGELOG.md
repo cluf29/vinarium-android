@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.4.0] - 2027-01-01
+
+### Added
+
+- **Cellar designer — storage units with kind and dimensions** (#15): storage
+  units now have a type (`fridge`, `shelf`, `other`, default `shelf`, database
+  migrated v2 → v3). Creating a unit opens a two-step wizard: type cards
+  (localized numbered default name per type), then levels (1–10) × bottles per
+  level (1–30), a double depth toggle and a live grid preview, with a
+  collapsible advanced section for compartments and per-level layout. Unit
+  headers show an icon per type plus dimensions (`6 × 6`, `36 places`); units
+  can change type when edited. Sync payloads carry `kind` (older servers omit
+  it and fall back to `shelf`).
+- **Local backup export and restore** (#10): Settings → Local backup exports
+  all cellars, storage structure, catalog, purchases, bottles, tastings and
+  label/tasting photos into a single `.zip` file (`manifest.json`,
+  `data.json`, `photos/…`) saved through the system file picker, with no
+  network and no new permission. Restoring validates the archive (schema
+  version, JSON, referential integrity, counters and size limits), shows the
+  backup counters against the current data, then replaces local data and
+  photos transactionally after explicit confirmation. Nextcloud credentials,
+  sync cursor and outbox never appear in the file; restore is refused while
+  linked to Nextcloud.
+
 ## [1.3.0] - 2027-01-01
 
 ### Added

@@ -1,0 +1,1 @@
+New: cellar designer (fridge/shelf units, levels × bottles, live preview) and local backup: export/restore a single .zip with all cellars, bottles and photos.

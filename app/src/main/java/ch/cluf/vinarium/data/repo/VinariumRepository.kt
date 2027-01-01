@@ -56,6 +56,7 @@ import ch.cluf.vinarium.data.model.Purchase
 import ch.cluf.vinarium.data.model.PurchaseInput
 import ch.cluf.vinarium.data.model.PurchaseResult
 import ch.cluf.vinarium.data.model.Shelf
+import ch.cluf.vinarium.data.model.ShelfKind
 import ch.cluf.vinarium.data.model.ShelfTree
 import ch.cluf.vinarium.data.model.Slot
 import ch.cluf.vinarium.data.model.SlotRow
@@ -237,13 +238,14 @@ class VinariumRepository(
 
     /**
      * Creates a shelf with [compartmentCount] compartments laid out by
-     * [levelsConfig] (one entry per level). Creates the default cellar when
-     * none exists. Returns the new shelf.
+     * [levelsConfig] (one entry per level) and storage [kind]. Creates the
+     * default cellar when none exists. Returns the new shelf.
      */
     fun createShelf(
         name: String,
         compartmentCount: Int,
         levelsConfig: List<LevelConfig> = Defaults.DEFAULT_LEVELS_CONFIG,
+        kind: ShelfKind = ShelfKind.SHELF,
     ): Shelf {
         requireStandalone()
         val cleanName = Validation.requireName(name, "name")
@@ -263,18 +265,21 @@ class VinariumRepository(
             if (existingCount + 1 > Defaults.MAX_SHELVES_PER_CELLAR) {
                 throw ValidationException("A cellar may contain at most ${Defaults.MAX_SHELVES_PER_CELLAR} shelves")
             }
-            insertShelfInternal(sql, cellar.id, cleanName, existingCount, compartmentCount, levels)
+            insertShelfInternal(sql, cellar.id, cleanName, existingCount, compartmentCount, levels, kind)
         }
     }
 
-    fun updateShelf(shelfId: Long, name: String): Shelf {
+    fun updateShelf(shelfId: Long, name: String, kind: ShelfKind? = null): Shelf {
         requireStandalone()
         val cleanName = Validation.requireName(name, "name")
         return helper.transaction { sql ->
             val shelf = loadShelf(sql, shelfId) ?: throw NotFoundException("Shelf $shelfId not found")
-            val values = ContentValues().apply { put("name", cleanName) }
+            val values = ContentValues().apply {
+                put("name", cleanName)
+                if (kind != null) put("kind", kind.wire)
+            }
             sql.update(VinariumDb.TABLE_SHELF, values, "id = ?", arrayOf(shelfId.toString()))
-            shelf.copy(name = cleanName)
+            shelf.copy(name = cleanName, kind = kind ?: shelf.kind)
         }
     }
 
@@ -1532,10 +1537,11 @@ class VinariumRepository(
         insertShelfInternal(
             sql,
             cellarId,
-            defaultLabels.shelfName(1),
+            defaultLabels.shelfName(ShelfKind.SHELF, 1),
             0,
             Defaults.DEFAULT_COMPARTMENTS,
             Defaults.DEFAULT_LEVELS_CONFIG,
+            ShelfKind.SHELF,
         )
         return loadCellarById(sql, cellarId) ?: error("Cellar $cellarId was not inserted")
     }
@@ -1696,11 +1702,13 @@ class VinariumRepository(
         sortOrder: Int,
         compartmentCount: Int,
         levelsConfig: List<LevelConfig>,
+        kind: ShelfKind,
     ): Shelf {
         val shelfUuid = newUuid()
         val shelfValues = ContentValues().apply {
             put("cellar_id", cellarId)
             put("name", name)
+            put("kind", kind.wire)
             put("sort_order", sortOrder)
         }
         val shelfId = insertWithMeta(sql, VinariumDb.TABLE_SHELF, shelfUuid, shelfValues)

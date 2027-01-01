@@ -59,6 +59,36 @@ class DefaultLabelsTest {
     }
 
     @Test
+    fun `default unit names exist per kind and are localized in every language`() {
+        val expected = mapOf(
+            "values" to Triple("Frigo 1", "Étagère 1", "Unité 1"),
+            "values-en" to Triple("Fridge 1", "Shelf 1", "Unit 1"),
+            "values-de" to Triple("Kühlschrank 1", "Regal 1", "Einheit 1"),
+            "values-it" to Triple("Frigorifero 1", "Scaffale 1", "Unità 1"),
+            "values-es" to Triple("Frigorífico 1", "Estantería 1", "Unidad 1"),
+        )
+        for ((localeDir, names) in expected) {
+            val strings = strings(localeDir)
+            assertEquals(
+                "fridge name for $localeDir",
+                names.first,
+                format(strings.getValue("default_fridge_name"), 1),
+            )
+            assertEquals(
+                "shelf name for $localeDir",
+                names.second,
+                format(strings.getValue("default_shelf_name"), 1),
+            )
+            assertEquals(
+                "other unit name for $localeDir",
+                names.third,
+                format(strings.getValue("default_other_shelf_name"), 1),
+            )
+            assertEquals("Frigo 2 for $localeDir", names.first.replace("1", "2"), format(strings.getValue("default_fridge_name"), 2))
+        }
+    }
+
+    @Test
     fun `generated default compartment labels are detected in every language`() {
         for (localeDir in listOf("values", "values-en", "values-de", "values-it", "values-es")) {
             val template = strings(localeDir).getValue("default_compartment_label")

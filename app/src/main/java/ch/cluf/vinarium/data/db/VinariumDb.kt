@@ -43,12 +43,14 @@ class VinariumDb(context: Context) : SQLiteOpenHelper(context.applicationContext
 
     companion object {
         const val DB_NAME = "vinarium.db"
-        const val DB_VERSION = 2
+        const val DB_VERSION = 3
 
         const val MIGRATION_1_2_ADD_CURRENCY_SQL =
             "ALTER TABLE cellar ADD COLUMN currency TEXT NOT NULL DEFAULT 'EUR'"
         const val MIGRATION_1_2_ADD_LOCATION_SQL =
             "ALTER TABLE cellar ADD COLUMN location TEXT"
+        const val MIGRATION_2_3_ADD_SHELF_KIND_SQL =
+            "ALTER TABLE shelf ADD COLUMN kind TEXT NOT NULL DEFAULT 'shelf'"
 
         /** Idempotent list of SQL statements to migrate [oldVersion] to [newVersion]. */
         fun upgradeStatements(oldVersion: Int, newVersion: Int = DB_VERSION): List<String> =
@@ -56,6 +58,9 @@ class VinariumDb(context: Context) : SQLiteOpenHelper(context.applicationContext
                 if (oldVersion < 2 && newVersion >= 2) {
                     add(MIGRATION_1_2_ADD_CURRENCY_SQL)
                     add(MIGRATION_1_2_ADD_LOCATION_SQL)
+                }
+                if (oldVersion < 3 && newVersion >= 3) {
+                    add(MIGRATION_2_3_ADD_SHELF_KIND_SQL)
                 }
             }
 
@@ -90,7 +95,7 @@ class VinariumDb(context: Context) : SQLiteOpenHelper(context.applicationContext
         /** Column names accepted for dynamic sync queries (whitelist, no SQL injection). */
         val TABLE_COLUMNS: Map<String, Set<String>> = buildMap {
             put(TABLE_CELLAR, setOf("id", "uuid", "server_id", "version", "name", "currency", "location", "created_at"))
-            put(TABLE_SHELF, setOf("id", "uuid", "server_id", "version", "cellar_id", "name", "sort_order"))
+            put(TABLE_SHELF, setOf("id", "uuid", "server_id", "version", "cellar_id", "name", "kind", "sort_order"))
             put(TABLE_COMPARTMENT, setOf("id", "uuid", "server_id", "version", "shelf_id", "label", "sort_order"))
             put(TABLE_LEVEL, setOf(
                 "id", "uuid", "server_id", "version", "compartment_id", "level_number",
@@ -136,7 +141,8 @@ class VinariumDb(context: Context) : SQLiteOpenHelper(context.applicationContext
                 currency TEXT NOT NULL DEFAULT 'EUR', location TEXT, created_at TEXT NOT NULL)""",
             """CREATE TABLE $TABLE_SHELF ($META,
                 cellar_id INTEGER NOT NULL REFERENCES $TABLE_CELLAR(id) ON DELETE CASCADE,
-                name TEXT NOT NULL, sort_order INTEGER NOT NULL DEFAULT 0)""",
+                name TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'shelf',
+                sort_order INTEGER NOT NULL DEFAULT 0)""",
             """CREATE TABLE $TABLE_COMPARTMENT ($META,
                 shelf_id INTEGER NOT NULL REFERENCES $TABLE_SHELF(id) ON DELETE CASCADE,
                 label TEXT NOT NULL, sort_order INTEGER NOT NULL DEFAULT 0)""",
