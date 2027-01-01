@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.1] - 2027-01-01
+
+### Changed
+
+- Updated the barcode scanning library (ZXing core 3.6.0). No functional
+  change.
+- `SECURITY.md`: supported versions now track 1.1.x.
+
 ## [1.1.0] - 2026-12-31
 
 ### Added

@@ -1,0 +1,1 @@
+Versione di manutenzione: aggiornata la libreria di scansione dei codici a barre (ZXing 3.6.0). Nessun cambiamento funzionale.

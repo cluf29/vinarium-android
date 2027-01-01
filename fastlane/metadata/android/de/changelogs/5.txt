@@ -1,0 +1,1 @@
+Wartungsversion: Bibliothek zum Scannen von Barcodes aktualisiert (ZXing 3.6.0). Keine funktionalen Änderungen.

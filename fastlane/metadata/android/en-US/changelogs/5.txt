@@ -1,0 +1,1 @@
+Maintenance release: updated the barcode scanning library (ZXing 3.6.0). No functional change.

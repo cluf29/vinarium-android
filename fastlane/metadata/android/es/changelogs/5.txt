@@ -1,0 +1,1 @@
+Versión de mantenimiento: actualizada la biblioteca de escaneo de códigos de barras (ZXing 3.6.0). Sin cambios funcionales.

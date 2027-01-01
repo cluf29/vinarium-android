@@ -1,0 +1,1 @@
+Version de maintenance : mise à jour de la bibliothèque de lecture de codes-barres (ZXing 3.6.0). Aucun changement fonctionnel.
