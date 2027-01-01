@@ -308,6 +308,9 @@
     <string name="cellar_slot_cd_free">Hueco libre %1$d</string>
     <string name="cellar_levels_add_title">Configuración de niveles</string>
     <string name="cellar_compartments_count">%1$d compartimento(s)</string>
+    <string name="default_cellar_name">Mi bodega</string>
+    <string name="default_shelf_name">Estantería %1$d</string>
+    <string name="default_compartment_label">Compartimento %1$d</string>
     <string name="slot_picker_title">Elegir un hueco</string>
     <string name="slot_picker_park">Aparcada (sin hueco)</string>
     <string name="slot_picker_occupied">Hueco ocupado</string>

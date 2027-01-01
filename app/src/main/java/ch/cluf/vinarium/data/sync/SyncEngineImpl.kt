@@ -1,6 +1,7 @@
 package ch.cluf.vinarium.data.sync
 
 import ch.cluf.vinarium.core.Dates
+import ch.cluf.vinarium.core.DefaultLabels
 import ch.cluf.vinarium.core.Defaults
 import ch.cluf.vinarium.data.db.SyncDao
 import ch.cluf.vinarium.data.db.boolOrNull
@@ -37,6 +38,7 @@ class SyncEngineImpl(
     private val syncDao: SyncDao,
     private val repository: VinariumRepository,
     private val photoStore: PhotoStore,
+    private val defaultLabels: DefaultLabels,
 ) : SyncEngine {
 
     private val syncMutex = Mutex()
@@ -410,7 +412,7 @@ class SyncEngineImpl(
         val createdShelfIds = mutableListOf<Long>()
         for (shelf in shelves) {
             val desired = if (shelf.compartments.isEmpty()) {
-                listOf(LocalCompartmentSnapshot("Fach 1", 0, Defaults.DEFAULT_LEVELS_CONFIG))
+                listOf(LocalCompartmentSnapshot(defaultLabels.compartmentLabel(1), 0, Defaults.DEFAULT_LEVELS_CONFIG))
             } else {
                 shelf.compartments
             }

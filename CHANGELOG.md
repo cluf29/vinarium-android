@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.2] - 2027-01-01
+
+### Fixed
+
+- Default cellar, shelf and compartment names are now localized in all five
+  languages instead of being hard-coded in French, and default compartment
+  labels in any supported language (French, English, German, Italian, Spanish)
+  are recognized when renumbering compartments (#9).
+
 ## [1.1.1] - 2027-01-01
 
 ### Changed

@@ -308,6 +308,9 @@
     <string name="cellar_slot_cd_free">Free slot %1$d</string>
     <string name="cellar_levels_add_title">Level layout</string>
     <string name="cellar_compartments_count">%1$d compartment(s)</string>
+    <string name="default_cellar_name">My cellar</string>
+    <string name="default_shelf_name">Shelf %1$d</string>
+    <string name="default_compartment_label">Compartment %1$d</string>
     <string name="slot_picker_title">Choose a slot</string>
     <string name="slot_picker_park">Parked (no slot)</string>
     <string name="slot_picker_occupied">Slot occupied</string>

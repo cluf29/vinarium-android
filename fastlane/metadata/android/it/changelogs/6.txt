@@ -1,0 +1,1 @@
+I nomi predefiniti di cantina, scaffale e scomparti seguono ora la lingua dell'app (invece di essere fissi in francese).

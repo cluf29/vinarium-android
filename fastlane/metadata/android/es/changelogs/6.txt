@@ -1,0 +1,1 @@
+Los nombres predeterminados de la bodega, la estantería y los compartimentos siguen ahora el idioma de la app (en lugar de estar fijos en francés).

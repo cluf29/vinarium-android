@@ -308,6 +308,9 @@
     <string name="cellar_slot_cd_free">Posto libero %1$d</string>
     <string name="cellar_levels_add_title">Configurazione dei livelli</string>
     <string name="cellar_compartments_count">%1$d scomparto/i</string>
+    <string name="default_cellar_name">La mia cantina</string>
+    <string name="default_shelf_name">Scaffale %1$d</string>
+    <string name="default_compartment_label">Scomparto %1$d</string>
     <string name="slot_picker_title">Scegli un posto</string>
     <string name="slot_picker_park">Parcheggiata (senza posto)</string>
     <string name="slot_picker_occupied">Posto occupato</string>

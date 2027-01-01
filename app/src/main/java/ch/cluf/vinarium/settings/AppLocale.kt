@@ -66,7 +66,8 @@ object AppLocale {
             localizedContext(base)
         }
 
-    private fun localizedContext(context: Context): Context {
+    /** Returns a context configured for the current app language (or [context] itself). */
+    fun localizedContext(context: Context): Context {
         val locale = localeFor(currentLanguage(context)) ?: return context
         val configuration = Configuration(context.resources.configuration)
         configuration.setLocale(locale)

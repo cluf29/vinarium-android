@@ -308,6 +308,9 @@
     <string name="cellar_slot_cd_free">Emplacement libre %1$d</string>
     <string name="cellar_levels_add_title">Configuration des niveaux</string>
     <string name="cellar_compartments_count">%1$d casier(s)</string>
+    <string name="default_cellar_name">Ma cave</string>
+    <string name="default_shelf_name">Étagère %1$d</string>
+    <string name="default_compartment_label">Casier %1$d</string>
     <string name="slot_picker_title">Choisir un emplacement</string>
     <string name="slot_picker_park">Parkée (sans emplacement)</string>
     <string name="slot_picker_occupied">Emplacement occupé</string>

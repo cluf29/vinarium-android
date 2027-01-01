@@ -17,10 +17,16 @@ class DefaultsTest {
     }
 
     @Test
-    fun `default compartment labels are one-based`() {
-        assertEquals("Casier 1", Defaults.defaultCompartmentLabel(1))
-        assertTrue(Defaults.isDefaultCompartmentLabel("Casier 12"))
+    fun `default compartment labels are recognized in every supported language`() {
+        for (prefix in listOf("Casier", "Compartment", "Fach", "Scomparto", "Compartimento")) {
+            assertTrue(Defaults.isDefaultCompartmentLabel("$prefix 1"))
+            assertEquals(12, Defaults.defaultCompartmentNumber("$prefix 12"))
+        }
         assertFalse(Defaults.isDefaultCompartmentLabel("Réserve"))
+        assertFalse(Defaults.isDefaultCompartmentLabel("Casier"))
+        assertFalse(Defaults.isDefaultCompartmentLabel("Casier 1a"))
+        assertFalse(Defaults.isDefaultCompartmentLabel("Mon casier 1"))
+        assertFalse(Defaults.isDefaultCompartmentLabel("Fach"))
     }
 
     @Test

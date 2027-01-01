@@ -308,6 +308,9 @@
     <string name="cellar_slot_cd_free">Freier Platz %1$d</string>
     <string name="cellar_levels_add_title">Ebenenkonfiguration</string>
     <string name="cellar_compartments_count">%1$d Fach/Fächer</string>
+    <string name="default_cellar_name">Mein Weinkeller</string>
+    <string name="default_shelf_name">Regal %1$d</string>
+    <string name="default_compartment_label">Fach %1$d</string>
     <string name="slot_picker_title">Platz wählen</string>
     <string name="slot_picker_park">Geparkt (ohne Platz)</string>
     <string name="slot_picker_occupied">Platz belegt</string>

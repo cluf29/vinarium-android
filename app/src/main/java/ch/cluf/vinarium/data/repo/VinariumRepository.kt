@@ -7,6 +7,7 @@ import ch.cluf.vinarium.core.BottleFilter
 import ch.cluf.vinarium.core.BottleFiltering
 import ch.cluf.vinarium.core.BottleSort
 import ch.cluf.vinarium.core.Dates
+import ch.cluf.vinarium.core.DefaultLabels
 import ch.cluf.vinarium.core.Defaults
 import ch.cluf.vinarium.core.NotFoundException
 import ch.cluf.vinarium.core.Search
@@ -92,6 +93,7 @@ class VinariumRepository(
     private val helper: VinariumDb,
     private val prefs: AppPrefs,
     private val photoStore: PhotoStore,
+    private val defaultLabels: DefaultLabels,
 ) {
 
     private val syncDao = SyncDao(helper)
@@ -1332,14 +1334,14 @@ class VinariumRepository(
         requireStandalone()
         val uuid = newUuid()
         val values = ContentValues().apply {
-            put("name", Defaults.CELLAR_NAME)
+            put("name", defaultLabels.cellarName)
             put("created_at", Dates.formatTimestamp())
         }
         val cellarId = insertWithMeta(sql, VinariumDb.TABLE_CELLAR, uuid, values)
         insertShelfInternal(
             sql,
             cellarId,
-            Defaults.FIRST_SHELF_NAME,
+            defaultLabels.shelfName(1),
             0,
             Defaults.DEFAULT_COMPARTMENTS,
             Defaults.DEFAULT_LEVELS_CONFIG,
@@ -1422,7 +1424,7 @@ class VinariumRepository(
         loadCellar(sql)?.let { return it }
         val uuid = newUuid()
         val values = ContentValues().apply {
-            put("name", Defaults.CELLAR_NAME)
+            put("name", defaultLabels.cellarName)
             put("created_at", Dates.formatTimestamp())
         }
         val id = insertWithMeta(sql, VinariumDb.TABLE_CELLAR, uuid, values)
@@ -1584,7 +1586,7 @@ class VinariumRepository(
             val compartmentUuid = newUuid()
             val compartmentValues = ContentValues().apply {
                 put("shelf_id", shelfId)
-                put("label", Defaults.defaultCompartmentLabel(index + 1))
+                put("label", defaultLabels.compartmentLabel(index + 1))
                 put("sort_order", index)
             }
             val compartmentId = insertWithMeta(
@@ -1674,11 +1676,9 @@ class VinariumRepository(
     }
 
     private fun nextDefaultCompartmentLabel(existingLabels: List<String>): String {
-        val numbers = existingLabels.mapNotNull { label ->
-            Regex("^Casier (\\d+)$").find(label)?.groupValues?.get(1)?.toIntOrNull()
-        }
+        val numbers = existingLabels.mapNotNull { Defaults.defaultCompartmentNumber(it) }
         val next = if (numbers.isEmpty()) existingLabels.size + 1 else (numbers.max() + 1)
-        return Defaults.defaultCompartmentLabel(next)
+        return defaultLabels.compartmentLabel(next)
     }
 
     private fun renumberDefaultCompartmentLabels(sql: SQLiteDatabase, shelfId: Long) {
@@ -1688,7 +1688,7 @@ class VinariumRepository(
         ) { it.toCompartment() }
         compartments.forEachIndexed { index, compartment ->
             if (Defaults.isDefaultCompartmentLabel(compartment.label)) {
-                val desired = Defaults.defaultCompartmentLabel(index + 1)
+                val desired = defaultLabels.compartmentLabel(index + 1)
                 if (desired != compartment.label) {
                     val values = ContentValues().apply { put("label", desired) }
                     sql.update(

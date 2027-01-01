@@ -7,10 +7,6 @@ import ch.cluf.vinarium.data.model.LevelConfig
  * one shelf, 4 compartments, 3 levels, 6 front columns and 7 back columns.
  */
 object Defaults {
-    const val CELLAR_NAME = "Ma cave"
-    const val FIRST_SHELF_NAME = "Étagère 1"
-    const val COMPARTMENT_LABEL_PREFIX = "Casier"
-
     const val DEFAULT_COMPARTMENTS = 4
     const val DEFAULT_LEVELS = 3
     const val DEFAULT_COLUMNS_FRONT = 6
@@ -27,13 +23,25 @@ object Defaults {
     val DEFAULT_LEVELS_CONFIG: List<LevelConfig> =
         List(DEFAULT_LEVELS) { LevelConfig(DEFAULT_COLUMNS_FRONT, DEFAULT_COLUMNS_BACK) }
 
-    private val DEFAULT_LABEL_REGEX = Regex("^Casier \\d+$")
+    // Default compartment labels are generated in the user's language (and may
+    // come from the Nextcloud app in German); recognize all supported prefixes
+    // so renumbering never mistakes a localized default for a custom name.
+    private val DEFAULT_LABEL_REGEXES = listOf(
+        Regex("^Casier (\\d+)$"),
+        Regex("^Compartment (\\d+)$"),
+        Regex("^Fach (\\d+)$"),
+        Regex("^Scomparto (\\d+)$"),
+        Regex("^Compartimento (\\d+)$"),
+    )
 
-    fun defaultCompartmentLabel(indexOneBased: Int): String =
-        "$COMPARTMENT_LABEL_PREFIX $indexOneBased"
+    /** Number carried by a default compartment label, or null for a custom label. */
+    fun defaultCompartmentNumber(label: String): Int? =
+        DEFAULT_LABEL_REGEXES.firstNotNullOfOrNull { regex ->
+            regex.find(label)?.groupValues?.get(1)?.toIntOrNull()
+        }
 
     fun isDefaultCompartmentLabel(label: String): Boolean =
-        DEFAULT_LABEL_REGEX.matches(label)
+        defaultCompartmentNumber(label) != null
 
     /** Validates a level layout and returns a normalized copy. */
     fun validateLevelsConfig(levelsConfig: List<LevelConfig>): List<LevelConfig> {
@@ -61,4 +69,15 @@ object Defaults {
 
     fun slotsPerCompartment(levelsConfig: List<LevelConfig>): Int =
         levelsConfig.sumOf { it.columnsFront + (it.columnsBack ?: 0) }
+}
+
+/**
+ * Localized names used when the app creates default cellar structure.
+ * Implemented by the app layer (Android resources); the core stays free of
+ * Android dependencies and unit tests can provide a fake.
+ */
+interface DefaultLabels {
+    val cellarName: String
+    fun shelfName(indexOneBased: Int): String
+    fun compartmentLabel(indexOneBased: Int): String
 }

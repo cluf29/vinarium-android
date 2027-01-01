@@ -1,0 +1,1 @@
+Les noms par défaut de la cave, de l'étagère et des casiers suivent maintenant la langue de l'application (au lieu d'être fixes en français).
