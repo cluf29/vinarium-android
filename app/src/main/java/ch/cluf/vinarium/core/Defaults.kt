@@ -24,10 +24,12 @@ object Defaults {
         List(DEFAULT_LEVELS) { LevelConfig(DEFAULT_COLUMNS_FRONT, DEFAULT_COLUMNS_BACK) }
 
     // Default compartment labels are generated in the user's language (and may
-    // come from the Nextcloud app in German); recognize all supported prefixes
-    // so renumbering never mistakes a localized default for a custom name.
+    // come from the Nextcloud app: German `Fach`, French `Compartiment`);
+    // recognize all supported prefixes so renumbering never mistakes a
+    // localized default for a custom name.
     private val DEFAULT_LABEL_REGEXES = listOf(
         Regex("^Casier (\\d+)$"),
+        Regex("^Compartiment (\\d+)$"),
         Regex("^Compartment (\\d+)$"),
         Regex("^Fach (\\d+)$"),
         Regex("^Scomparto (\\d+)$"),

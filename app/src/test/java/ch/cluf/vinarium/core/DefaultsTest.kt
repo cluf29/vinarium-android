@@ -18,7 +18,7 @@ class DefaultsTest {
 
     @Test
     fun `default compartment labels are recognized in every supported language`() {
-        for (prefix in listOf("Casier", "Compartment", "Fach", "Scomparto", "Compartimento")) {
+        for (prefix in listOf("Casier", "Compartiment", "Compartment", "Fach", "Scomparto", "Compartimento")) {
             assertTrue(Defaults.isDefaultCompartmentLabel("$prefix 1"))
             assertEquals(12, Defaults.defaultCompartmentNumber("$prefix 12"))
         }

@@ -430,4 +430,28 @@
     <string name="settings_disconnecting">Déconnexion…</string>
     <string name="photo_delete_title">Supprimer cette photo ?</string>
     <string name="photo_delete_body">La photo de l’étiquette sera supprimée.</string>
+
+    <!-- Cellar inventory PDF export -->
+    <string name="settings_export_section">Export pour assurance</string>
+    <string name="settings_export_intro">Générez un inventaire A4 de votre cave pour votre assurance : bouteilles en cave, formats, quantités et valeurs d’achat connues. Le PDF est créé sur votre appareil, puis partagé ou enregistré par l’application de votre choix.</string>
+    <string name="settings_export_pdf_button">Inventaire de cave (PDF)</string>
+    <string name="settings_exporting">Génération du PDF…</string>
+    <string name="pdf_share_chooser">Partager l’inventaire</string>
+    <string name="pdf_share_subject">Inventaire de cave Vinarium</string>
+    <string name="pdf_empty_message">Aucune bouteille en cave à inventorier</string>
+    <string name="pdf_title">Inventaire de cave</string>
+    <string name="pdf_kpi_bottles">Bouteilles</string>
+    <string name="pdf_kpi_wines">Vins</string>
+    <string name="pdf_kpi_producers">Producteurs</string>
+    <string name="pdf_kpi_known_value">Valeur d’achat connue</string>
+    <string name="pdf_col_vintage">Millésime</string>
+    <string name="pdf_col_format">Format</string>
+    <string name="pdf_col_qty">Qté</string>
+    <string name="pdf_col_value">Valeur d’achat</string>
+    <string name="pdf_total">Total</string>
+    <string name="pdf_value_note">Seules les bouteilles dont le prix d’achat est renseigné sont comptabilisées.</string>
+    <string name="pdf_page_pattern">Page %1$d / %2$d</string>
+    <string name="pdf_footer_pattern">Vinarium · Inventaire de cave · %1$s</string>
+    <string name="pdf_empty_title">Aucune bouteille en cave</string>
+    <string name="pdf_empty_body">Ajoutez des bouteilles à votre cave pour générer un inventaire.</string>
 </resources>

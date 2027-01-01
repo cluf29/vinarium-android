@@ -1,0 +1,1 @@
+Novedad: inventario de la bodega en PDF para el seguro (resumen, tabla por productor/vino/añada, valor de compra si se conoce). Corrección: las etiquetas francesas « Compartiment N » de Nextcloud se renumeran correctamente.

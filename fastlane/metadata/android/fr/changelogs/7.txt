@@ -1,0 +1,1 @@
+Nouveau : inventaire de cave en PDF pour l'assurance (résumé, tableau par producteur/vin/millésime, valeur d'achat si connue). Correctif : les casiers « Compartiment N » venant de Nextcloud sont renumérotés correctement.

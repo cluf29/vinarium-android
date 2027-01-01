@@ -1,0 +1,1 @@
+Novità: inventario della cantina in PDF per l'assicurazione (riepilogo, tabella per produttore/vino/annata, valore d'acquisto se noto). Correzione: le etichette francesi « Compartiment N » di Nextcloud vengono rinumerate correttamente.

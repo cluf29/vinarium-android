@@ -1,0 +1,1 @@
+New: cellar inventory PDF for insurance (summary, table by producer/wine/vintage, purchase value when known). Fix: French Nextcloud compartment labels are renumbered correctly.

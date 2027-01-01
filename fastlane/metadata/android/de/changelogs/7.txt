@@ -1,0 +1,1 @@
+Neu: Kellerinventar als PDF für die Versicherung (Übersicht, Tabelle nach Erzeuger/Wein/Jahrgang, Einkaufswert wenn bekannt). Fix: französische Nextcloud-Fachbezeichnungen werden korrekt neu nummeriert.

@@ -430,4 +430,28 @@
     <string name="settings_disconnecting">Wird getrennt…</string>
     <string name="photo_delete_title">Dieses Foto löschen?</string>
     <string name="photo_delete_body">Das Foto des Etiketts wird gelöscht.</string>
+
+    <!-- Cellar inventory PDF export -->
+    <string name="settings_export_section">Versicherungsexport</string>
+    <string name="settings_export_intro">Erstellen Sie ein A4-Inventar Ihres Kellers für Ihre Versicherung: Flaschen im Keller, Formate, Mengen und bekannte Kaufwerte. Das PDF wird auf Ihrem Gerät erstellt und anschließend über eine App Ihrer Wahl geteilt oder gespeichert.</string>
+    <string name="settings_export_pdf_button">Kellerinventar (PDF)</string>
+    <string name="settings_exporting">PDF wird erstellt…</string>
+    <string name="pdf_share_chooser">Inventar teilen</string>
+    <string name="pdf_share_subject">Vinarium Kellerinventar</string>
+    <string name="pdf_empty_message">Keine Flaschen im Keller vorhanden</string>
+    <string name="pdf_title">Kellerinventar</string>
+    <string name="pdf_kpi_bottles">Flaschen</string>
+    <string name="pdf_kpi_wines">Weine</string>
+    <string name="pdf_kpi_producers">Produzenten</string>
+    <string name="pdf_kpi_known_value">Bekannter Kaufwert</string>
+    <string name="pdf_col_vintage">Jahrgang</string>
+    <string name="pdf_col_format">Format</string>
+    <string name="pdf_col_qty">Menge</string>
+    <string name="pdf_col_value">Kaufwert</string>
+    <string name="pdf_total">Gesamt</string>
+    <string name="pdf_value_note">Nur Flaschen mit hinterlegtem Kaufpreis werden in den Wert eingerechnet.</string>
+    <string name="pdf_page_pattern">Seite %1$d / %2$d</string>
+    <string name="pdf_footer_pattern">Vinarium · Kellerinventar · %1$s</string>
+    <string name="pdf_empty_title">Keine Flaschen im Keller</string>
+    <string name="pdf_empty_body">Fügen Sie Flaschen zu Ihrem Keller hinzu, um ein Inventar zu erstellen.</string>
 </resources>

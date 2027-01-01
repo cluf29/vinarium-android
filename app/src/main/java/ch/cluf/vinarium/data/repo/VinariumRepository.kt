@@ -9,6 +9,7 @@ import ch.cluf.vinarium.core.BottleSort
 import ch.cluf.vinarium.core.Dates
 import ch.cluf.vinarium.core.DefaultLabels
 import ch.cluf.vinarium.core.Defaults
+import ch.cluf.vinarium.core.InventoryReport
 import ch.cluf.vinarium.core.NotFoundException
 import ch.cluf.vinarium.core.Search
 import ch.cluf.vinarium.core.SlotOccupiedException
@@ -1152,6 +1153,10 @@ class VinariumRepository(
             currentYear = currentYear,
         )
     }
+
+    /** Cellar inventory report (in-storage bottles) for the insurance PDF export. */
+    fun inventoryReport(date: LocalDate = LocalDate.now()): InventoryReport =
+        InventoryReport.build(loadAllBottleDetails(helper.readableDatabase), date)
 
     // =======================================================================
     // Local photos (vintage labels and tasting photos)

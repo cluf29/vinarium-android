@@ -430,4 +430,28 @@
     <string name="settings_disconnecting">Desvinculando…</string>
     <string name="photo_delete_title">¿Eliminar esta foto?</string>
     <string name="photo_delete_body">La foto de la etiqueta se eliminará.</string>
+
+    <!-- Cellar inventory PDF export -->
+    <string name="settings_export_section">Exportación para seguro</string>
+    <string name="settings_export_intro">Genera un inventario A4 de tu bodega para el seguro: botellas en bodega, formatos, cantidades y valores de compra conocidos. El PDF se crea en tu dispositivo y luego se comparte o guarda con la aplicación que elijas.</string>
+    <string name="settings_export_pdf_button">Inventario de bodega (PDF)</string>
+    <string name="settings_exporting">Generando el PDF…</string>
+    <string name="pdf_share_chooser">Compartir inventario</string>
+    <string name="pdf_share_subject">Inventario de bodega Vinarium</string>
+    <string name="pdf_empty_message">No hay botellas en la bodega para inventariar</string>
+    <string name="pdf_title">Inventario de bodega</string>
+    <string name="pdf_kpi_bottles">Botellas</string>
+    <string name="pdf_kpi_wines">Vinos</string>
+    <string name="pdf_kpi_producers">Productores</string>
+    <string name="pdf_kpi_known_value">Valor de compra conocido</string>
+    <string name="pdf_col_vintage">Añada</string>
+    <string name="pdf_col_format">Formato</string>
+    <string name="pdf_col_qty">Cant.</string>
+    <string name="pdf_col_value">Valor de compra</string>
+    <string name="pdf_total">Total</string>
+    <string name="pdf_value_note">Solo se incluyen en el valor las botellas con precio de compra registrado.</string>
+    <string name="pdf_page_pattern">Página %1$d / %2$d</string>
+    <string name="pdf_footer_pattern">Vinarium · Inventario de bodega · %1$s</string>
+    <string name="pdf_empty_title">No hay botellas en la bodega</string>
+    <string name="pdf_empty_body">Añade botellas a tu bodega para generar un inventario.</string>
 </resources>

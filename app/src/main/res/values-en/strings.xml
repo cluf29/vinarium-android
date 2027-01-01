@@ -430,4 +430,28 @@
     <string name="settings_disconnecting">Unlinking…</string>
     <string name="photo_delete_title">Delete this photo?</string>
     <string name="photo_delete_body">The label photo will be deleted.</string>
+
+    <!-- Cellar inventory PDF export -->
+    <string name="settings_export_section">Insurance export</string>
+    <string name="settings_export_intro">Generate an A4 inventory of your cellar for your insurer: bottles in storage, formats, quantities and known purchase values. The PDF is created on your device, then shared or saved through the app of your choice.</string>
+    <string name="settings_export_pdf_button">Cellar inventory (PDF)</string>
+    <string name="settings_exporting">Generating PDF…</string>
+    <string name="pdf_share_chooser">Share inventory</string>
+    <string name="pdf_share_subject">Vinarium cellar inventory</string>
+    <string name="pdf_empty_message">No bottles in the cellar to list</string>
+    <string name="pdf_title">Cellar inventory</string>
+    <string name="pdf_kpi_bottles">Bottles</string>
+    <string name="pdf_kpi_wines">Wines</string>
+    <string name="pdf_kpi_producers">Producers</string>
+    <string name="pdf_kpi_known_value">Known purchase value</string>
+    <string name="pdf_col_vintage">Vintage</string>
+    <string name="pdf_col_format">Format</string>
+    <string name="pdf_col_qty">Qty</string>
+    <string name="pdf_col_value">Purchase value</string>
+    <string name="pdf_total">Total</string>
+    <string name="pdf_value_note">Only bottles with a recorded purchase price are included in the value.</string>
+    <string name="pdf_page_pattern">Page %1$d / %2$d</string>
+    <string name="pdf_footer_pattern">Vinarium · Cellar inventory · %1$s</string>
+    <string name="pdf_empty_title">No bottles in the cellar</string>
+    <string name="pdf_empty_body">Add bottles to your cellar to generate an inventory.</string>
 </resources>

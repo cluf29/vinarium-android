@@ -30,8 +30,13 @@ Android backup is disabled. Open source under **AGPL-3.0-only**.
   offline-first local SQLite mirror with an outbox queue; the login flow or a
   manual URL/login/app password over HTTPS. In standalone mode no network
   request is made at all.
-- **Languages**: French (default) and English; user-visible strings are
-  externalized (see [`docs/i18n.md`](docs/i18n.md)).
+- **Cellar inventory PDF**: generates a branded A4 PDF locally (no network,
+  no permission) — summary, bottles grouped by producer → wine → vintage with
+  format, quantity and purchase value when known. Saved or shared through the
+  system share sheet, for insurance or a printed record.
+- **Languages**: French (default), English, German, Italian and Spanish, with
+  an in-app language selector; user-visible strings are externalized (see
+  [`docs/i18n.md`](docs/i18n.md)).
 
 ## Architecture
 

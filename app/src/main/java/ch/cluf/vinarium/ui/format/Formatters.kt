@@ -85,6 +85,17 @@ object Formatters {
 
     fun formatBottleSize(ml: Int): String = "$ml ml"
 
+    /** Compact bottle format in centilitres: 750 → "75 cl", 375 → "37.5 cl". */
+    fun formatBottleSizeCl(ml: Int): String {
+        if (ml <= 0) return NO_VALUE
+        val cl = ml / 10.0
+        return if (cl % 1.0 == 0.0) {
+            "${cl.toInt()} cl"
+        } else {
+            String.format(Locale.ROOT, "%.1f cl", cl)
+        }
+    }
+
     fun formatPercent(value: Double?): String? {
         if (value == null) return null
         val dec = if (value % 1.0 == 0.0) "%.0f" else "%.1f"

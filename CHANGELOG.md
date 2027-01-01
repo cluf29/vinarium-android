@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.2.0] - 2027-01-01
+
+### Added
+
+- **Cellar inventory PDF for insurance** (`Settings → Cellar inventory`):
+  generates a branded A4 PDF locally (no network, no new permission) with a
+  summary (bottles, wines, producers, vintages, known purchase value) and a
+  table grouped by producer → wine → vintage showing bottle format, quantity
+  and purchase value when a price is recorded (blank otherwise, totals only
+  include known prices). Multi-page output with repeated table header, page
+  numbers and date footer; saved/shared through the system share sheet (#11).
+
+### Fixed
+
+- Default compartment labels created by the Nextcloud app in French
+  (`Compartiment N`) are recognized as default labels again when compartments
+  are renumbered (#12).
+
 ## [1.1.2] - 2027-01-01
 
 ### Fixed

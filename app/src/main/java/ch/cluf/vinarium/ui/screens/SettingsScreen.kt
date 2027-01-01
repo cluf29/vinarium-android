@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import ch.cluf.vinarium.AppContainer
 import ch.cluf.vinarium.BuildConfig
 import ch.cluf.vinarium.R
+import ch.cluf.vinarium.data.pdf.InventoryPdfExporter
 import ch.cluf.vinarium.data.sync.CompleteLinkMode
 import ch.cluf.vinarium.data.sync.ConnectionTest
 import ch.cluf.vinarium.data.sync.LoginCredentials
@@ -93,6 +94,7 @@ fun SettingsScreen(container: AppContainer, nav: AppNav) {
     val sync = container.syncEngine
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val pdfExporter = remember(context) { InventoryPdfExporter(context) }
 
     var linked by remember { mutableStateOf(prefs.linked) }
     var savedUrl by remember { mutableStateOf(prefs.nextcloudUrl.orEmpty()) }
@@ -117,6 +119,7 @@ fun SettingsScreen(container: AppContainer, nav: AppNav) {
     var pollJob by remember { mutableStateOf<Job?>(null) }
     var pendingDecision by remember { mutableStateOf<PendingDecision?>(null) }
     var confirmDisconnect by remember { mutableStateOf(false) }
+    var pdfExporting by remember { mutableStateOf(false) }
 
     DisposableEffect(Unit) {
         onDispose {
@@ -334,6 +337,28 @@ fun SettingsScreen(container: AppContainer, nav: AppNav) {
             } finally {
                 busy = false
                 busyLabel = null
+            }
+        }
+    }
+
+    fun exportInventoryPdf() {
+        if (pdfExporting) return
+        pdfExporting = true
+        scope.launch {
+            try {
+                val report = withContext(Dispatchers.IO) { repository.inventoryReport() }
+                if (report.isEmpty) {
+                    nav.showMessage(context.getString(R.string.pdf_empty_message))
+                    return@launch
+                }
+                val file = withContext(Dispatchers.IO) { pdfExporter.export(report) }
+                context.startActivity(pdfExporter.shareIntent(file))
+            } catch (c: CancellationException) {
+                throw c
+            } catch (t: Throwable) {
+                nav.showMessage(t.message ?: context.getString(R.string.error_generic))
+            } finally {
+                pdfExporting = false
             }
         }
     }
@@ -562,6 +587,32 @@ fun SettingsScreen(container: AppContainer, nav: AppNav) {
                     label = stringResource(R.string.settings_theme),
                     value = stringResource(themeModeLabelRes(themeMode)),
                     onClick = { themeDialogOpen = true },
+                )
+            }
+        }
+
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_export_section),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    text = stringResource(R.string.settings_export_intro),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                OutlinedAccentButton(
+                    text = stringResource(
+                        if (pdfExporting) R.string.settings_exporting
+                        else R.string.settings_export_pdf_button,
+                    ),
+                    onClick = { exportInventoryPdf() },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !pdfExporting,
                 )
             }
         }
