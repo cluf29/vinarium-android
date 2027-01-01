@@ -505,4 +505,9 @@
     <string name="backup_error_too_large">Backup troppo grande da ripristinare.</string>
     <string name="backup_error_invalid_photo">Backup non valido: manca una foto o il suo percorso non è corretto.</string>
     <string name="backup_error_linked">Ripristino impossibile finché l’app è collegata a Nextcloud. Scollegati prima.</string>
+
+    <!-- Support -->
+    <string name="settings_support_section">Sostenere Vinarium</string>
+    <string name="settings_support_intro">Vinarium è gratuito, senza account e senza raccolta dati. Se desideri sostenere il suo sviluppo, puoi inviare una mancia tramite Revolut.</string>
+    <string name="settings_support_button">Invia una mancia tramite Revolut</string>
 </resources>

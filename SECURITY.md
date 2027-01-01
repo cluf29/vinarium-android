@@ -32,8 +32,8 @@ coordinate disclosure with you in the private advisory.
 
 | Version | Supported |
 | --- | --- |
-| 1.4.x (current: 1.4.0) | Yes — security fixes |
-| < 1.4 | No |
+| 1.5.x (current: 1.5.0) | Yes — security fixes |
+| < 1.5 | No |
 
 Only the latest released minor version receives security fixes. Upgrade to
 the latest release (GitHub Releases, Obtainium or F-Droid) to stay supported.

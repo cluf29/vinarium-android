@@ -47,6 +47,7 @@ WebSite: https://github.com/cluf29/vinarium-android
 SourceCode: https://github.com/cluf29/vinarium-android
 IssueTracker: https://github.com/cluf29/vinarium-android/issues
 Changelog: https://github.com/cluf29/vinarium-android/releases
+Donate: https://revolut.me/lucasp1e
 
 RepoType: git
 Repo: https://github.com/cluf29/vinarium-android.git
@@ -81,6 +82,9 @@ Notes on the fields:
   duplicated in the recipe: F-Droid uses the fastlane metadata from the
   source repository.
 - `AllowedAPKSigningKeys` is omitted: F-Droid signs its own source build.
+- `Donate:` is the Revolut support link, the same one exposed in
+  `FUNDING.yml` and in Settings → Support Vinarium. Add it when opening the
+  fdroiddata merge request so the F-Droid listing shows the donation link.
 
 ## Opening the merge request
 

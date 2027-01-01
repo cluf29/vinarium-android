@@ -505,4 +505,9 @@
     <string name="backup_error_too_large">Die Sicherung ist zu groß für die Wiederherstellung.</string>
     <string name="backup_error_invalid_photo">Ungültige Sicherung: Ein Foto fehlt oder sein Pfad ist ungültig.</string>
     <string name="backup_error_linked">Wiederherstellung nicht möglich, solange die App mit Nextcloud verbunden ist. Trennen Sie zuerst die Verbindung.</string>
+
+    <!-- Support -->
+    <string name="settings_support_section">Vinarium unterstützen</string>
+    <string name="settings_support_intro">Vinarium ist kostenlos, ohne Konto und ohne Datenerfassung. Wenn Sie die Entwicklung unterstützen möchten, können Sie ein Trinkgeld über Revolut senden.</string>
+    <string name="settings_support_button">Trinkgeld über Revolut senden</string>
 </resources>

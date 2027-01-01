@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import ch.cluf.vinarium.AppContainer
 import ch.cluf.vinarium.BuildConfig
 import ch.cluf.vinarium.R
+import ch.cluf.vinarium.core.Support
 import ch.cluf.vinarium.data.backup.BackupCounts
 import ch.cluf.vinarium.data.backup.BackupErrorReason
 import ch.cluf.vinarium.data.backup.BackupException
@@ -534,6 +535,14 @@ fun SettingsScreen(container: AppContainer, nav: AppNav) {
         }
     }
 
+    fun openSupportLink() {
+        try {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Support.SUPPORT_URL)))
+        } catch (_: Throwable) {
+            nav.showMessage(context.getString(R.string.settings_browser_error))
+        }
+    }
+
     fun disconnect() {
         if (busy) return
         busy = true
@@ -864,6 +873,28 @@ fun SettingsScreen(container: AppContainer, nav: AppNav) {
                     text = stringResource(R.string.settings_about_privacy),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_support_section),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    text = stringResource(R.string.settings_support_intro),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                OutlinedAccentButton(
+                    text = stringResource(R.string.settings_support_button),
+                    onClick = { openSupportLink() },
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
         }

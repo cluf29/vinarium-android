@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.5.0] - 2027-01-01
+
+### Added
+
+- **Support link in Settings** (#16): a discreet “Support Vinarium” card
+  explains that Vinarium is free, with no account and no data collection, and
+  offers to send a tip via Revolut. The link opens in the browser only on
+  tap — no network request in the app, no tracking, no UTM parameters — and a
+  clean message is shown when no browser is available. Added `FUNDING.yml`,
+  a README support section and the `Donate:` field in the F-Droid recipe doc.
+
 ## [1.4.0] - 2027-01-01
 
 ### Added

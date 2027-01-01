@@ -132,6 +132,13 @@ you explicitly ask to look up a barcode (see
 CI; the maintainer checklist is in
 [`docs/security-audit.md`](docs/security-audit.md).
 
+## Support
+
+Vinarium is free, with no account and no data collection. If you would like to
+support its development, you can send a tip via
+[Revolut](https://revolut.me/lucasp1e). The link opens in your browser on tap
+only — the app makes no network request and uses no tracking.
+
 ## License
 
 Vinarium is distributed under the **GNU Affero General Public License v3.0**
