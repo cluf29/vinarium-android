@@ -1,0 +1,1 @@
+Neu: mehrere Keller pro Konto, jeder mit eigenem Ort und eigener Währung (CHF, EUR, USD…). Kellerauswahl, Standardwährung für neue Käufe, PDF auf den aktiven Keller beschränkt.

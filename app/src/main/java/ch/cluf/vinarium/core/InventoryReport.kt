@@ -59,6 +59,20 @@ data class InventoryReport(
     val hasKnownValue: Boolean get() = knownValueTotals.isNotEmpty()
 
     companion object {
+        /**
+         * Builds the report for one cellar: only bottles whose slot belongs to
+         * [cellarSlotIds] are considered (parked or other-cellar bottles are
+         * excluded), then the usual in-storage rule applies.
+         */
+        fun buildForCellar(
+            bottles: List<BottleDetail>,
+            date: LocalDate = LocalDate.now(),
+            cellarSlotIds: Set<Long>,
+        ): InventoryReport = build(
+            bottles.filter { detail -> detail.slot?.id?.let { it in cellarSlotIds } == true },
+            date,
+        )
+
         fun build(
             bottles: List<BottleDetail>,
             date: LocalDate = LocalDate.now(),

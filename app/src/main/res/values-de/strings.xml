@@ -73,6 +73,7 @@
     <string name="label_website">Website</string>
     <string name="label_barcode">Barcode</string>
     <string name="label_name">Name</string>
+    <string name="label_location">Standort</string>
     <string name="label_purchase_date">Kaufdatum</string>
     <string name="label_vendor">Händler</string>
     <string name="label_unit_price">Einzelpreis</string>
@@ -272,8 +273,16 @@
 
     <!-- Cellar -->
     <string name="cellar_title">Keller</string>
-    <string name="cellar_linked_readonly">Struktur wird über Nextcloud verwaltet (schreibgeschützt)</string>
+    <string name="cellar_linked_readonly">Regale und Fächer werden von Nextcloud verwaltet (schreibgeschützt)</string>
     <string name="cellar_rename">Keller umbenennen</string>
+    <string name="cellar_new">Neuer Keller</string>
+    <string name="cellar_edit">Keller bearbeiten</string>
+    <string name="cellar_pick_title">Keller wählen</string>
+    <string name="cellar_switch">Keller wechseln</string>
+    <string name="cellar_currency_invalid">Ungültiger Währungscode (3 Großbuchstaben, z. B. EUR)</string>
+    <string name="cellar_delete_title">Keller löschen?</string>
+    <string name="cellar_delete_body">Flaschen in seinen Fächern werden geparkt. Erzeuger, Weine, Einkäufe und Verkostungen bleiben erhalten.</string>
+    <string name="cellar_delete_done">Keller gelöscht, %1$d Flasche(n) geparkt</string>
     <string name="cellar_add_shelf">Regal hinzufügen</string>
     <string name="cellar_occupied">%1$d / %2$d Plätze belegt</string>
     <string name="cellar_no_shelves">Keine Regale</string>

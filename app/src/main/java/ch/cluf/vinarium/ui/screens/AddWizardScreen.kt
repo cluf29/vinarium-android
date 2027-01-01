@@ -34,6 +34,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import ch.cluf.vinarium.AppContainer
 import ch.cluf.vinarium.R
+import ch.cluf.vinarium.core.Currencies
 import ch.cluf.vinarium.core.Validation
 import ch.cluf.vinarium.data.model.LevelConfig
 import ch.cluf.vinarium.data.model.PhotoSide
@@ -72,6 +73,7 @@ private data class AddInit(
     val vintages: List<Vintage>,
     val presetVintage: Vintage?,
     val presetWine: Wine?,
+    val defaultCurrency: String,
 )
 
 @Composable
@@ -162,11 +164,13 @@ fun AddWizardScreen(
                 vintages = repository.listVintages(),
                 presetVintage = presetVintageId?.let { repository.getVintage(it) },
                 presetWine = presetWineId?.let { repository.getWine(it) },
+                defaultCurrency = repository.activeCellar()?.currency ?: Currencies.DEFAULT,
             )
         }
         producers = init.producers
         wines = init.wines
         vintages = init.vintages
+        currency = init.defaultCurrency
         val pv = init.presetVintage
         val pw = init.presetWine
         if (pv != null) {

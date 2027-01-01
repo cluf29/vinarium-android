@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.3.0] - 2027-01-01
+
+### Added
+
+- **Multiple cellars with a currency and a location per cellar** (#14):
+  create, rename, edit and delete cellars from the Cellar screen (selector in
+  the header, delete disabled when only one cellar remains); each cellar has
+  its own ISO currency (CHF, EUR, USD, GBP or any 3-letter code, default EUR)
+  and an optional location. The Add wizard defaults the purchase currency to
+  the active cellar's currency, and the insurance inventory PDF is scoped to
+  the active cellar. Existing databases migrate automatically (v1 → v2).
+- **Cellar management in linked mode** (#13): renaming, changing currency or
+  location, creating and deleting a cellar now go through the Nextcloud API
+  (`POST/PATCH/DELETE /api/v1/cellars`), and `PUSH_LOCAL` pushes every local
+  cellar and its shelves to Nextcloud Vinarium 0.10.0+.
+
 ## [1.2.0] - 2027-01-01
 
 ### Added

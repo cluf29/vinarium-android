@@ -14,6 +14,9 @@ Android backup is disabled. Open source under **AGPL-3.0-only**.
 ## Features (v1)
 
 - **Full inventory**: producer → wine → vintage → purchase → bottles.
+- **Multiple cellars**, each with its own location and ISO currency (CHF,
+  EUR, USD, GBP or any 3-letter code; default EUR): cellar selector, create,
+  rename, delete. The purchase form defaults to the active cellar currency.
 - **Cellar layout** matching the Nextcloud Vinarium app: cellar → shelf →
   compartment → level → slot (five levels). Bottles can be moved or swapped.
 - **Bottle lifecycle**: in storage, parked, consumed, gifted, lost; restore

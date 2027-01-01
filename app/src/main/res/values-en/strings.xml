@@ -73,6 +73,7 @@
     <string name="label_website">Website</string>
     <string name="label_barcode">Barcode</string>
     <string name="label_name">Name</string>
+    <string name="label_location">Location</string>
     <string name="label_purchase_date">Purchase date</string>
     <string name="label_vendor">Vendor</string>
     <string name="label_unit_price">Unit price</string>
@@ -272,8 +273,16 @@
 
     <!-- Cellar -->
     <string name="cellar_title">Cellar</string>
-    <string name="cellar_linked_readonly">Structure managed from Nextcloud (read-only)</string>
+    <string name="cellar_linked_readonly">Shelves and compartments managed from Nextcloud (read-only)</string>
     <string name="cellar_rename">Rename cellar</string>
+    <string name="cellar_new">New cellar</string>
+    <string name="cellar_edit">Edit cellar</string>
+    <string name="cellar_pick_title">Choose a cellar</string>
+    <string name="cellar_switch">Switch cellar</string>
+    <string name="cellar_currency_invalid">Invalid currency code (3 uppercase letters, e.g. EUR)</string>
+    <string name="cellar_delete_title">Delete cellar?</string>
+    <string name="cellar_delete_body">Bottles in its slots will be parked. Producers, wines, purchases and tastings are kept.</string>
+    <string name="cellar_delete_done">Cellar deleted, %1$d bottle(s) parked</string>
     <string name="cellar_add_shelf">Add a shelf</string>
     <string name="cellar_occupied">%1$d / %2$d slots occupied</string>
     <string name="cellar_no_shelves">No shelves</string>

@@ -1,15 +1,22 @@
 package ch.cluf.vinarium.data.sync
 
+import ch.cluf.vinarium.core.CellarRules
+import ch.cluf.vinarium.core.Currencies
 import ch.cluf.vinarium.core.Dates
 import ch.cluf.vinarium.core.DefaultLabels
 import ch.cluf.vinarium.core.Defaults
+import ch.cluf.vinarium.core.NotFoundException
+import ch.cluf.vinarium.core.ValidationException
 import ch.cluf.vinarium.data.db.SyncDao
 import ch.cluf.vinarium.data.db.boolOrNull
 import ch.cluf.vinarium.data.db.doubleOrNull
 import ch.cluf.vinarium.data.db.intOrNull
 import ch.cluf.vinarium.data.db.longOrNull
+import ch.cluf.vinarium.data.db.queryFirst
 import ch.cluf.vinarium.data.db.queryList
 import ch.cluf.vinarium.data.db.stringOrNull
+import ch.cluf.vinarium.data.db.toCellar
+import ch.cluf.vinarium.data.model.Cellar
 import ch.cluf.vinarium.data.model.LevelConfig
 import ch.cluf.vinarium.data.model.PhotoSide
 import ch.cluf.vinarium.data.model.SlotRow
@@ -24,6 +31,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.IOException
 import java.util.UUID
 
 /**
@@ -148,6 +156,149 @@ class SyncEngineImpl(
     }
 
     // -----------------------------------------------------------------------
+    // Linked-mode cellar management (server is the source of truth)
+    // -----------------------------------------------------------------------
+
+    override suspend fun createCellar(
+        name: String,
+        currency: String,
+        location: String?,
+    ): Cellar = withContext(Dispatchers.IO) {
+        syncMutex.withLock {
+            val client = linkedClient()
+            val clean = CellarRules.cleanNewCellar(name, currency, location)
+            val response = cellarRequest("Création de la cave impossible") {
+                client.requestJson(
+                    "POST",
+                    CellarApi.CELLARS_PATH,
+                    CellarApi.createBody(clean.name, clean.currency, location = clean.location),
+                ).jsonObject()
+            }
+            val remote = CellarApi.parse(response)
+            val uuid = remote.uuid
+                ?: throw IOException("Création de la cave impossible : réponse serveur sans uuid")
+            val merged = CellarApi.toServerJson(
+                RemoteCellar(
+                    id = remote.id,
+                    uuid = uuid,
+                    name = remote.name.ifBlank { clean.name },
+                    currency = clean.currency,
+                    location = remote.location ?: clean.location,
+                    createdAt = remote.createdAt ?: Dates.formatTimestamp(),
+                ),
+            )
+            syncDao.upsertFromServer("cellar", merged, 0L)
+            pullAfterCellarChange(client)
+            loadLocalCellar(uuid)
+                ?: throw IOException("Cave créée sur Nextcloud mais introuvable localement")
+        }
+    }
+
+    override suspend fun updateCellar(
+        uuid: String,
+        name: String?,
+        currency: String?,
+        location: String?,
+        updateLocation: Boolean,
+    ): Cellar = withContext(Dispatchers.IO) {
+        syncMutex.withLock {
+            val client = linkedClient()
+            val clean = CellarRules.cleanUpdateCellar(name, currency, location, updateLocation)
+            val local = loadLocalCellar(uuid) ?: throw NotFoundException("Cellar $uuid not found")
+            val serverId = local.serverId
+                ?: throw IOException("Modification de la cave impossible : cave non synchronisée")
+            val response = cellarRequest("Modification de la cave impossible") {
+                client.requestJson(
+                    "PATCH",
+                    CellarApi.cellarPath(serverId),
+                    CellarApi.updateBody(
+                        name = clean.name,
+                        currency = clean.currency,
+                        location = clean.location,
+                        updateLocation = clean.updateLocation,
+                    ),
+                ).jsonObjectOrNull()
+            }
+            val remote = response?.let { runCatching { CellarApi.parse(it) }.getOrNull() }
+            val merged = CellarApi.toServerJson(
+                RemoteCellar(
+                    id = remote?.id ?: serverId,
+                    uuid = remote?.uuid ?: uuid,
+                    name = clean.name ?: remote?.name?.takeIf { it.isNotBlank() } ?: local.name,
+                    currency = clean.currency ?: local.currency,
+                    location = if (clean.updateLocation) {
+                        clean.location
+                    } else {
+                        local.location
+                    },
+                    createdAt = remote?.createdAt ?: local.createdAt,
+                ),
+            )
+            syncDao.upsertFromServer("cellar", merged, local.version)
+            pullAfterCellarChange(client)
+            loadLocalCellar(uuid) ?: throw NotFoundException("Cellar $uuid not found")
+        }
+    }
+
+    override suspend fun deleteCellar(uuid: String): Int = withContext(Dispatchers.IO) {
+        syncMutex.withLock {
+            val client = linkedClient()
+            val local = CellarRules.requireDeletable(repository.listCellars(), uuid)
+            val serverId = local.serverId
+                ?: throw IOException("Suppression de la cave impossible : cave non synchronisée")
+            val parked = syncDao.database.queryFirst(
+                "SELECT COUNT(*) FROM bottle WHERE slot_id IN (" +
+                    "SELECT s.id FROM slot s " +
+                    "JOIN compartment c ON s.compartment_id = c.id " +
+                    "JOIN shelf sh ON c.shelf_id = sh.id WHERE sh.cellar_id = ?)",
+                arrayOf(local.id.toString()),
+            ) { it.getInt(0) } ?: 0
+            cellarRequest("Suppression de la cave impossible") {
+                client.requestJson("DELETE", CellarApi.cellarPath(serverId), null)
+            }
+            syncDao.deleteFromServer("cellar", uuid)
+            if (prefs.activeCellarUuid == uuid) prefs.activeCellarUuid = null
+            pullAfterCellarChange(client)
+            parked
+        }
+    }
+
+    private fun linkedClient(): NextcloudClient {
+        if (!prefs.linked) throw IllegalStateException("Not linked to Nextcloud")
+        if (!prefs.isConfigured) throw IOException("Nextcloud credentials missing")
+        return try {
+            clientFromPrefs()
+        } catch (e: Exception) {
+            throw IOException(e.message ?: "Invalid Nextcloud configuration", e)
+        }
+    }
+
+    private fun <T> cellarRequest(action: String, block: () -> T): T = try {
+        block()
+    } catch (e: ValidationException) {
+        throw e
+    } catch (e: NextcloudHttpException) {
+        throw IOException("$action : ${e.message ?: "HTTP ${e.statusCode}"}", e)
+    } catch (e: IOException) {
+        throw IOException("$action : ${e.message ?: e.javaClass.simpleName}", e)
+    }
+
+    private fun loadLocalCellar(uuid: String): Cellar? = syncDao.database.queryFirst(
+        "SELECT * FROM cellar WHERE uuid = ?",
+        arrayOf(uuid),
+    ) { it.toCellar() }
+
+    /** Refresh the local mirror after a successful API write; the next sync is authoritative. */
+    private fun pullAfterCellarChange(client: NextcloudClient) {
+        val puller = SyncPuller(client, syncDao, repository, photoStore)
+        try {
+            puller.pullAll()
+        } catch (_: Exception) {
+            // The server write already succeeded; local will converge on the next sync.
+        }
+    }
+
+    // -----------------------------------------------------------------------
     // Link completion
     // -----------------------------------------------------------------------
 
@@ -183,7 +334,7 @@ class SyncEngineImpl(
         val snapshot = snapshotLocalStructure()
         syncDao.clearOutbox()
         clearLocalStructure()
-        createServerStructure(client, snapshot.shelves)
+        createServerStructure(client, snapshot.cellars)
 
         val puller = SyncPuller(client, syncDao, repository, photoStore)
         repository.setSyncCursor(0)
@@ -311,60 +462,87 @@ class SyncEngineImpl(
 
     private fun snapshotLocalStructure(): LocalStructureSnapshot {
         val db = syncDao.database
-        val shelfRows = db.queryList(
-            "SELECT id, name, sort_order FROM shelf ORDER BY sort_order ASC, id ASC"
-        ) { c -> Triple(c.getLong(0), c.getString(1), c.getInt(2)) }
+        val cellarIndexById = HashMap<Long, Int>()
         val shelfIndexById = HashMap<Long, Int>()
         val compartmentIndexById = HashMap<Long, Int>()
 
-        val shelves = shelfRows.mapIndexed { shelfIndex, row ->
-            val shelfId = row.first
-            val shelfName = row.second
-            val shelfSort = row.third
-            shelfIndexById[shelfId] = shelfIndex
-            val compRows = db.queryList(
-                "SELECT id, label, sort_order FROM compartment WHERE shelf_id = ? ORDER BY sort_order ASC, id ASC",
-                arrayOf(shelfId.toString()),
+        val cellarRows = db.queryList(
+            "SELECT id, uuid, name, currency, location FROM cellar ORDER BY id ASC",
+        ) { c ->
+            LocalCellarRow(
+                id = c.getLong(0),
+                uuid = c.getString(1),
+                name = c.getString(2),
+                currency = Currencies.sanitize(c.stringOrNull("currency")),
+                location = c.stringOrNull("location"),
+            )
+        }
+        val cellars = cellarRows.mapIndexed { cellarIndex, cellarRow ->
+            val cellarId = cellarRow.id
+            cellarIndexById[cellarId] = cellarIndex
+            val shelfRows = db.queryList(
+                "SELECT id, name, sort_order FROM shelf WHERE cellar_id = ? ORDER BY sort_order ASC, id ASC",
+                arrayOf(cellarId.toString()),
             ) { c -> Triple(c.getLong(0), c.getString(1), c.getInt(2)) }
-            val compartments = compRows.mapIndexed { compIndex, compRow ->
-                val compId = compRow.first
-                val label = compRow.second
-                val compSort = compRow.third
-                compartmentIndexById[compId] = compIndex
-                val levels = db.queryList(
-                    """
-                    SELECT columns_front, columns_back FROM level
-                    WHERE compartment_id = ?
-                    ORDER BY level_number ASC, sort_order ASC, id ASC
-                    """.trimIndent(),
-                    arrayOf(compId.toString()),
-                ) { c ->
-                    LevelConfig(
-                        columnsFront = c.getInt(0),
-                        columnsBack = if (c.isNull(1)) null else c.getInt(1),
-                    )
+            val shelves = shelfRows.mapIndexed { shelfIndex, row ->
+                val shelfId = row.first
+                val shelfName = row.second
+                val shelfSort = row.third
+                shelfIndexById[shelfId] = shelfIndex
+                val compRows = db.queryList(
+                    "SELECT id, label, sort_order FROM compartment WHERE shelf_id = ? ORDER BY sort_order ASC, id ASC",
+                    arrayOf(shelfId.toString()),
+                ) { c -> Triple(c.getLong(0), c.getString(1), c.getInt(2)) }
+                val compartments = compRows.mapIndexed { compIndex, compRow ->
+                    val compId = compRow.first
+                    val label = compRow.second
+                    val compSort = compRow.third
+                    compartmentIndexById[compId] = compIndex
+                    val levels = db.queryList(
+                        """
+                        SELECT columns_front, columns_back FROM level
+                        WHERE compartment_id = ?
+                        ORDER BY level_number ASC, sort_order ASC, id ASC
+                        """.trimIndent(),
+                        arrayOf(compId.toString()),
+                    ) { c ->
+                        LevelConfig(
+                            columnsFront = c.getInt(0),
+                            columnsBack = if (c.isNull(1)) null else c.getInt(1),
+                        )
+                    }
+                    LocalCompartmentSnapshot(label = label, sortOrder = compSort, levels = levels)
                 }
-                LocalCompartmentSnapshot(label = label, sortOrder = compSort, levels = levels)
+                LocalShelfSnapshot(name = shelfName, sortOrder = shelfSort, compartments = compartments)
             }
-            LocalShelfSnapshot(name = shelfName, sortOrder = shelfSort, compartments = compartments)
+            LocalCellarSnapshot(
+                uuid = cellarRow.uuid,
+                name = cellarRow.name,
+                currency = cellarRow.currency,
+                location = cellarRow.location,
+                shelves = shelves,
+            )
         }
 
         val placements = HashMap<String, SlotKey>()
         db.queryList(
             """
-            SELECT b.uuid, s.level, s.row, s.column, s.compartment_id, c.shelf_id
+            SELECT b.uuid, s.level, s.row, s.column, s.compartment_id, c.shelf_id, sh.cellar_id
             FROM bottle b
             JOIN slot s ON s.id = b.slot_id
             JOIN compartment c ON c.id = s.compartment_id
+            JOIN shelf sh ON sh.id = c.shelf_id
             WHERE b.status = 'in_storage'
             ORDER BY b.id ASC
             """.trimIndent(),
         ) { c ->
+            val cellarIndex = cellarIndexById[c.getLong(6)]
             val shelfIndex = shelfIndexById[c.getLong(5)]
             val compartmentIndex = compartmentIndexById[c.getLong(4)]
             val row = SlotRow.fromWire(c.getString(2))
-            if (shelfIndex != null && compartmentIndex != null && row != null) {
+            if (cellarIndex != null && shelfIndex != null && compartmentIndex != null && row != null) {
                 placements[c.getString(0)] = SlotKey(
+                    cellarIndex = cellarIndex,
                     shelfIndex = shelfIndex,
                     compartmentIndex = compartmentIndex,
                     level = c.getInt(1),
@@ -373,7 +551,7 @@ class SyncEngineImpl(
                 )
             }
         }
-        return LocalStructureSnapshot(shelves = shelves, placements = placements)
+        return LocalStructureSnapshot(cellars = cellars, placements = placements)
     }
 
     private fun clearLocalStructure() {
@@ -391,14 +569,44 @@ class SyncEngineImpl(
         }
     }
 
-    private fun clearServerStructure(client: NextcloudClient) {
-        val cellar = try {
-            client.getJsonObject("/cellar")
+    /**
+     * Empties the server structure for PUSH_LOCAL: deletes every cellar except
+     * one reused target cellar (the server refuses deleting the last cellar)
+     * and removes that cellar's shelves. Returns the reused server cellar id,
+     * or null when the server has no cellar yet.
+     */
+    private fun clearServerStructure(
+        client: NextcloudClient,
+        localCellars: List<LocalCellarSnapshot>,
+    ): Long? {
+        val remoteCellars = try {
+            CellarApi.parseList(client.getJsonObject(CellarApi.CELLARS_PATH))
+        } catch (e: NextcloudHttpException) {
+            if (e.statusCode == 404) {
+                throw IOException("Ce serveur Nextcloud ne gère pas plusieurs caves (Vinarium 0.10.0+ requis)")
+            }
+            throw e
+        }
+        if (localCellars.isEmpty()) return null
+        val kept = remoteCellars.firstOrNull { it.id != null }
+        kept?.id?.let { clearServerCellarShelves(client, it) }
+        for (cellar in remoteCellars) {
+            val id = cellar.id ?: continue
+            if (id != kept?.id) {
+                client.requestJson("DELETE", CellarApi.cellarPath(id), null)
+            }
+        }
+        return kept?.id
+    }
+
+    private fun clearServerCellarShelves(client: NextcloudClient, cellarId: Long) {
+        val detail = try {
+            client.getJsonObject(CellarApi.cellarPath(cellarId))
         } catch (e: NextcloudHttpException) {
             if (e.statusCode == 404) return
             throw e
         }
-        val shelves = cellar.optJSONArray("shelves") ?: return
+        val shelves = detail.optJSONArray("shelves") ?: return
         for (i in 0 until shelves.length()) {
             val shelfId = shelves.optJSONObject(i)?.optJSONObject("shelf")?.optLong("id", -1L) ?: -1L
             if (shelfId > 0L) {
@@ -407,8 +615,42 @@ class SyncEngineImpl(
         }
     }
 
-    private fun createServerStructure(client: NextcloudClient, shelves: List<LocalShelfSnapshot>) {
-        clearServerStructure(client)
+    private fun createServerStructure(client: NextcloudClient, cellars: List<LocalCellarSnapshot>) {
+        if (cellars.isEmpty()) return
+        val reusedCellarId = clearServerStructure(client, cellars)
+        for ((index, local) in cellars.withIndex()) {
+            val cellarId: Long = if (index == 0 && reusedCellarId != null) {
+                client.requestJson(
+                    "PATCH",
+                    CellarApi.cellarPath(reusedCellarId),
+                    CellarApi.updateBody(
+                        name = local.name,
+                        currency = local.currency,
+                        location = local.location,
+                        updateLocation = true,
+                    ),
+                )
+                reusedCellarId
+            } else {
+                val response = client.requestJson(
+                    "POST",
+                    CellarApi.CELLARS_PATH,
+                    CellarApi.createBody(local.name, local.currency, local.uuid, local.location),
+                ).jsonObject()
+                val id = response.optLong("id", -1L)
+                if (id <= 0L) throw IOException("Le serveur n'a pas renvoyé l'identifiant de la cave créée")
+                id
+            }
+            createServerShelves(client, cellarId, local.shelves)
+        }
+    }
+
+    private fun createServerShelves(
+        client: NextcloudClient,
+        cellarId: Long,
+        shelves: List<LocalShelfSnapshot>,
+    ) {
+        if (shelves.isEmpty()) return
         val createdShelfIds = mutableListOf<Long>()
         for (shelf in shelves) {
             val desired = if (shelf.compartments.isEmpty()) {
@@ -423,8 +665,9 @@ class SyncEngineImpl(
                 put("compartmentCount", initialCount)
                 put("levelsConfig", levelsConfigJson(baseLevels))
             }
-            val shelfJson = client.requestJson("POST", "/cellar/shelves", body).jsonObject()
+            val shelfJson = client.requestJson("POST", CellarApi.shelvesPath(cellarId), body).jsonObject()
             val shelfId = shelfJson.optLong("id", -1L)
+            if (shelfId <= 0L) throw IOException("Le serveur n'a pas renvoyé l'identifiant de l'étagère créée")
             createdShelfIds.add(shelfId)
             for (i in initialCount until desired.size) {
                 val comp = desired[i]
@@ -435,9 +678,16 @@ class SyncEngineImpl(
                 client.requestJson("POST", "/cellar/shelves/$shelfId/compartments", compBody)
             }
         }
-        if (shelves.isEmpty()) return
+        reconcileServerShelves(client, cellarId, shelves, createdShelfIds)
+    }
 
-        val cellar = client.getJsonObject("/cellar")
+    private fun reconcileServerShelves(
+        client: NextcloudClient,
+        cellarId: Long,
+        shelves: List<LocalShelfSnapshot>,
+        createdShelfIds: List<Long>,
+    ) {
+        val cellar = client.getJsonObject(CellarApi.cellarPath(cellarId))
         val serverShelves = cellar.optJSONArray("shelves") ?: return
         val shelfEntryById = HashMap<Long, JSONObject>()
         for (i in 0 until serverShelves.length()) {
@@ -517,22 +767,28 @@ class SyncEngineImpl(
     private fun buildServerSlotMap(): Map<SlotKey, Long> {
         val db = syncDao.database
         val map = HashMap<SlotKey, Long>()
-        val shelfIds = db.queryList("SELECT id FROM shelf ORDER BY sort_order ASC, id ASC") { it.getLong(0) }
-        for ((shelfIndex, shelfId) in shelfIds.withIndex()) {
-            val compartmentIds = db.queryList(
-                "SELECT id FROM compartment WHERE shelf_id = ? ORDER BY sort_order ASC, id ASC",
-                arrayOf(shelfId.toString()),
+        val cellarIds = db.queryList("SELECT id FROM cellar ORDER BY id ASC") { it.getLong(0) }
+        for ((cellarIndex, cellarId) in cellarIds.withIndex()) {
+            val shelfIds = db.queryList(
+                "SELECT id FROM shelf WHERE cellar_id = ? ORDER BY sort_order ASC, id ASC",
+                arrayOf(cellarId.toString()),
             ) { it.getLong(0) }
-            for ((compIndex, compartmentId) in compartmentIds.withIndex()) {
-                db.queryList(
-                    "SELECT level, row, column, server_id FROM slot WHERE compartment_id = ? " +
-                        "ORDER BY level ASC, row ASC, column ASC",
-                    arrayOf(compartmentId.toString()),
-                ) { c ->
-                    val row = SlotRow.fromWire(c.getString(1))
-                    val serverId = c.longOrNull("server_id")
-                    if (row != null && serverId != null) {
-                        map[SlotKey(shelfIndex, compIndex, c.getInt(0), row, c.getInt(2))] = serverId
+            for ((shelfIndex, shelfId) in shelfIds.withIndex()) {
+                val compartmentIds = db.queryList(
+                    "SELECT id FROM compartment WHERE shelf_id = ? ORDER BY sort_order ASC, id ASC",
+                    arrayOf(shelfId.toString()),
+                ) { it.getLong(0) }
+                for ((compIndex, compartmentId) in compartmentIds.withIndex()) {
+                    db.queryList(
+                        "SELECT level, row, column, server_id FROM slot WHERE compartment_id = ? " +
+                            "ORDER BY level ASC, row ASC, column ASC",
+                        arrayOf(compartmentId.toString()),
+                    ) { c ->
+                        val row = SlotRow.fromWire(c.getString(1))
+                        val serverId = c.longOrNull("server_id")
+                        if (row != null && serverId != null) {
+                            map[SlotKey(cellarIndex, shelfIndex, compIndex, c.getInt(0), row, c.getInt(2))] = serverId
+                        }
                     }
                 }
             }
@@ -1018,11 +1274,28 @@ private fun JSONObject.putNullableValue(key: String, value: Any?) {
 }
 
 private data class SlotKey(
+    val cellarIndex: Int,
     val shelfIndex: Int,
     val compartmentIndex: Int,
     val level: Int,
     val row: SlotRow,
     val column: Int,
+)
+
+private data class LocalCellarRow(
+    val id: Long,
+    val uuid: String,
+    val name: String,
+    val currency: String,
+    val location: String?,
+)
+
+private data class LocalCellarSnapshot(
+    val uuid: String,
+    val name: String,
+    val currency: String,
+    val location: String?,
+    val shelves: List<LocalShelfSnapshot>,
 )
 
 private data class LocalCompartmentSnapshot(
@@ -1038,7 +1311,7 @@ private data class LocalShelfSnapshot(
 )
 
 private data class LocalStructureSnapshot(
-    val shelves: List<LocalShelfSnapshot>,
+    val cellars: List<LocalCellarSnapshot>,
     val placements: Map<String, SlotKey>,
 )
 

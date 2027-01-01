@@ -75,6 +75,8 @@ data class Cellar(
     val serverId: Long?,
     val version: Long,
     val name: String,
+    val currency: String,
+    val location: String?,
     val createdAt: String,
 )
 

@@ -70,6 +70,14 @@ class AppPrefs(context: Context) {
             prefs.edit().putNullableString(KEY_LAST_SYNC_AT, normalized).apply()
         }
 
+    /** UUID of the cellar currently selected in the UI (null = oldest cellar). */
+    var activeCellarUuid: String?
+        get() = prefs.getString(KEY_ACTIVE_CELLAR_UUID, null)
+        set(value) {
+            val normalized = value?.trim()?.takeIf { it.isNotEmpty() }
+            prefs.edit().putNullableString(KEY_ACTIVE_CELLAR_UUID, normalized).apply()
+        }
+
     val isConfigured: Boolean
         get() = !nextcloudUrl.isNullOrBlank() && !login.isNullOrBlank() && !appPassword.isNullOrBlank()
 
@@ -101,5 +109,6 @@ class AppPrefs(context: Context) {
         const val KEY_LAST_SYNC_AT = "last_sync_at"
         const val KEY_THEME_MODE = "theme_mode"
         const val KEY_LANGUAGE = "app_language"
+        const val KEY_ACTIVE_CELLAR_UUID = "active_cellar_uuid"
     }
 }

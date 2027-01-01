@@ -73,6 +73,7 @@
     <string name="label_website">Site web</string>
     <string name="label_barcode">Code-barres</string>
     <string name="label_name">Nom</string>
+    <string name="label_location">Localisation</string>
     <string name="label_purchase_date">Date d’achat</string>
     <string name="label_vendor">Vendeur</string>
     <string name="label_unit_price">Prix unitaire</string>
@@ -272,8 +273,16 @@
 
     <!-- Cellar -->
     <string name="cellar_title">Cave</string>
-    <string name="cellar_linked_readonly">Structure gérée depuis Nextcloud (lecture seule)</string>
+    <string name="cellar_linked_readonly">Étagères et casiers gérés depuis Nextcloud (lecture seule)</string>
     <string name="cellar_rename">Renommer la cave</string>
+    <string name="cellar_new">Nouvelle cave</string>
+    <string name="cellar_edit">Modifier la cave</string>
+    <string name="cellar_pick_title">Choisir une cave</string>
+    <string name="cellar_switch">Changer de cave</string>
+    <string name="cellar_currency_invalid">Code devise invalide (3 lettres majuscules, ex. EUR)</string>
+    <string name="cellar_delete_title">Supprimer la cave ?</string>
+    <string name="cellar_delete_body">Les bouteilles qui occupent ses emplacements seront parkées. Les producteurs, vins, achats et dégustations sont conservés.</string>
+    <string name="cellar_delete_done">Cave supprimée, %1$d bouteille(s) parkée(s)</string>
     <string name="cellar_add_shelf">Ajouter une étagère</string>
     <string name="cellar_occupied">%1$d / %2$d emplacements occupés</string>
     <string name="cellar_no_shelves">Aucune étagère</string>

@@ -6,6 +6,8 @@ import android.net.Uri
 import ch.cluf.vinarium.core.BottleFilter
 import ch.cluf.vinarium.core.BottleFiltering
 import ch.cluf.vinarium.core.BottleSort
+import ch.cluf.vinarium.core.CellarRules
+import ch.cluf.vinarium.core.Currencies
 import ch.cluf.vinarium.core.Dates
 import ch.cluf.vinarium.core.DefaultLabels
 import ch.cluf.vinarium.core.Defaults
@@ -103,23 +105,95 @@ class VinariumRepository(
     // Cellar structure (standalone-only writes)
     // =======================================================================
 
-    fun getCellar(): Cellar? = loadCellar(helper.readableDatabase)
+    /** All cellars, oldest first. */
+    fun listCellars(): List<Cellar> = loadCellars(helper.readableDatabase)
 
-    fun renameCellar(name: String): Cellar {
+    /** Active cellar (matching [AppPrefs.activeCellarUuid], default: oldest), or null. */
+    fun activeCellar(): Cellar? = resolveActiveCellar(helper.readableDatabase)
+
+    /** Remembers [uuid] as the active cellar; throws when the cellar does not exist. */
+    fun setActiveCellar(uuid: String) {
+        val exists = helper.readableDatabase.queryFirst(
+            "SELECT 1 FROM ${VinariumDb.TABLE_CELLAR} WHERE uuid = ?",
+            arrayOf(uuid),
+        ) { true }
+        if (exists != true) throw NotFoundException("Cellar $uuid not found")
+        prefs.activeCellarUuid = uuid
+    }
+
+    /** Standalone-only legacy accessor: returns the active cellar. */
+    fun getCellar(): Cellar? = activeCellar()
+
+    /**
+     * Creates a cellar with the default standalone structure (one shelf, four
+     * compartments, three levels, 6 front / 7 back columns). Does not change
+     * the active cellar; call [setActiveCellar] separately when needed.
+     */
+    fun createCellar(
+        name: String,
+        currency: String = Currencies.DEFAULT,
+        location: String? = null,
+    ): Cellar {
         requireStandalone()
-        val cleanName = Validation.requireName(name, "name")
+        val clean = CellarRules.cleanNewCellar(name, currency, location)
         return helper.transaction { sql ->
-            val cellar = loadCellar(sql) ?: throw NotFoundException("Cellar not found")
-            val values = ContentValues().apply { put("name", cleanName) }
-            sql.update(VinariumDb.TABLE_CELLAR, values, "id = ?", arrayOf(cellar.id.toString()))
-            cellar.copy(name = cleanName)
+            createCellarWithDefaultShelf(sql, clean.name, clean.currency, clean.location)
         }
     }
 
-    /** Full cellar tree: shelf → compartment → level → slots with occupants. */
+    /**
+     * Updates the name, currency and/or location of [uuid]. Pass
+     * [updateLocation] = true with a blank [location] to clear it.
+     */
+    fun updateCellar(
+        uuid: String,
+        name: String? = null,
+        currency: String? = null,
+        location: String? = null,
+        updateLocation: Boolean = location != null,
+    ): Cellar {
+        requireStandalone()
+        val clean = CellarRules.cleanUpdateCellar(name, currency, location, updateLocation)
+        return helper.transaction { sql ->
+            val existing = loadCellarByUuid(sql, uuid) ?: throw NotFoundException("Cellar $uuid not found")
+            val values = ContentValues()
+            if (clean.name != null) values.put("name", clean.name)
+            if (clean.currency != null) values.put("currency", clean.currency)
+            if (clean.updateLocation) values.putNullable("location", clean.location)
+            sql.update(VinariumDb.TABLE_CELLAR, values, "id = ?", arrayOf(existing.id.toString()))
+            existing.copy(
+                name = clean.name ?: existing.name,
+                currency = clean.currency ?: existing.currency,
+                location = if (clean.updateLocation) clean.location else existing.location,
+            )
+        }
+    }
+
+    /** Renames the active cellar (legacy helper). */
+    fun renameCellar(name: String): Cellar {
+        requireStandalone()
+        val active = activeCellar() ?: throw NotFoundException("Cellar not found")
+        return updateCellar(active.uuid, name = name)
+    }
+
+    /**
+     * Deletes [uuid] and its whole structure (shelves, compartments, slots);
+     * refuses the last cellar. Bottles in its slots are parked. Returns the
+     * number of parked bottles.
+     */
+    fun deleteCellar(uuid: String): Int = helper.transaction { sql ->
+        requireStandalone()
+        val target = CellarRules.requireDeletable(loadCellars(sql), uuid)
+        val moved = parkBottlesInCellar(sql, target.id)
+        sql.delete(VinariumDb.TABLE_CELLAR, "id = ?", arrayOf(target.id.toString()))
+        if (prefs.activeCellarUuid == uuid) prefs.activeCellarUuid = null
+        moved
+    }
+
+    /** Full cellar tree of the active cellar: shelf → compartment → level → slots with occupants. */
     fun getCellarTree(): CellarTree? {
         val sql = helper.readableDatabase
-        val cellar = loadCellar(sql) ?: return null
+        val cellar = resolveActiveCellar(sql) ?: return null
         val occupantBySlot = loadAllBottleDetails(sql)
             .mapNotNull { detail -> detail.slot?.let { it.id to detail } }
             .toMap()
@@ -184,7 +258,7 @@ class VinariumRepository(
             )
         }
         return helper.transaction { sql ->
-            val cellar = ensureCellar(sql)
+            val cellar = ensureActiveCellar(sql)
             val existingCount = sql.count(VinariumDb.TABLE_SHELF, "cellar_id = ?", arrayOf(cellar.id.toString()))
             if (existingCount + 1 > Defaults.MAX_SHELVES_PER_CELLAR) {
                 throw ValidationException("A cellar may contain at most ${Defaults.MAX_SHELVES_PER_CELLAR} shelves")
@@ -204,12 +278,14 @@ class VinariumRepository(
         }
     }
 
-    /** Sets shelf order from [shelfIds]; must list every shelf exactly once. */
+    /** Sets shelf order from [shelfIds] in the active cellar; must list every shelf exactly once. */
     fun reorderShelves(shelfIds: List<Long>) {
         requireStandalone()
         helper.transaction { sql ->
+            val cellar = resolveActiveCellar(sql) ?: throw NotFoundException("Cellar not found")
             val existing = sql.queryList(
-                "SELECT * FROM ${VinariumDb.TABLE_SHELF} ORDER BY sort_order, id",
+                "SELECT * FROM ${VinariumDb.TABLE_SHELF} WHERE cellar_id = ? ORDER BY sort_order, id",
+                arrayOf(cellar.id.toString()),
             ) { it.toShelf() }
             if (shelfIds.size != existing.size || shelfIds.toSet() != existing.map { it.id }.toSet()) {
                 throw ValidationException("shelfIds must contain every shelf id exactly once")
@@ -224,10 +300,10 @@ class VinariumRepository(
     /** Deletes a shelf; bottles in its slots are parked. Returns moved bottle count. */
     fun deleteShelf(shelfId: Long): Int = helper.transaction { sql ->
         requireStandalone()
-        loadShelf(sql, shelfId) ?: throw NotFoundException("Shelf $shelfId not found")
+        val shelf = loadShelf(sql, shelfId) ?: throw NotFoundException("Shelf $shelfId not found")
         val moved = parkBottlesInShelf(sql, shelfId)
         sql.delete(VinariumDb.TABLE_SHELF, "id = ?", arrayOf(shelfId.toString()))
-        renumberShelves(sql)
+        renumberShelves(sql, shelf.cellarId)
         moved
     }
 
@@ -1154,9 +1230,23 @@ class VinariumRepository(
         )
     }
 
-    /** Cellar inventory report (in-storage bottles) for the insurance PDF export. */
-    fun inventoryReport(date: LocalDate = LocalDate.now()): InventoryReport =
-        InventoryReport.build(loadAllBottleDetails(helper.readableDatabase), date)
+    /**
+     * Cellar inventory report (in-storage bottles placed in the active cellar)
+     * for the insurance PDF export. Parked bottles belong to no cellar and are
+     * excluded.
+     */
+    fun inventoryReport(date: LocalDate = LocalDate.now()): InventoryReport {
+        val sql = helper.readableDatabase
+        val cellar = resolveActiveCellar(sql) ?: return InventoryReport.build(emptyList(), date)
+        val slotIds = sql.queryList(
+            "SELECT s.id FROM ${VinariumDb.TABLE_SLOT} s " +
+                "JOIN ${VinariumDb.TABLE_COMPARTMENT} c ON s.compartment_id = c.id " +
+                "JOIN ${VinariumDb.TABLE_SHELF} sh ON c.shelf_id = sh.id " +
+                "WHERE sh.cellar_id = ?",
+            arrayOf(cellar.id.toString()),
+        ) { it.getLong(0) }.toSet()
+        return InventoryReport.buildForCellar(loadAllBottleDetails(sql), date, slotIds)
+    }
 
     // =======================================================================
     // Local photos (vintage labels and tasting photos)
@@ -1330,28 +1420,14 @@ class VinariumRepository(
 
     /**
      * Creates the default standalone cellar (1 shelf, 4 compartments, 3 levels,
-     * 6 front / 7 back columns) when none exists, and returns the cellar.
-     * Idempotent: returns the existing cellar if one is already present.
+     * 6 front / 7 back columns, currency EUR, no location) when none exists,
+     * and returns the active cellar. Idempotent.
      */
     fun seedDefaultCellar(): Cellar = helper.transaction { sql ->
-        val existing = loadCellar(sql)
+        val existing = resolveActiveCellar(sql)
         if (existing != null) return@transaction existing
         requireStandalone()
-        val uuid = newUuid()
-        val values = ContentValues().apply {
-            put("name", defaultLabels.cellarName)
-            put("created_at", Dates.formatTimestamp())
-        }
-        val cellarId = insertWithMeta(sql, VinariumDb.TABLE_CELLAR, uuid, values)
-        insertShelfInternal(
-            sql,
-            cellarId,
-            defaultLabels.shelfName(1),
-            0,
-            Defaults.DEFAULT_COMPARTMENTS,
-            Defaults.DEFAULT_LEVELS_CONFIG,
-        )
-        loadCellar(sql)!!
+        createCellarWithDefaultShelf(sql, defaultLabels.cellarName, Currencies.DEFAULT, null)
     }
 
     /**
@@ -1369,6 +1445,7 @@ class VinariumRepository(
         }
         prefs.syncCursor = 0L
         prefs.lastSyncAt = null
+        prefs.activeCellarUuid = null
         photoStore.clearAll()
     }
 
@@ -1421,19 +1498,59 @@ class VinariumRepository(
         sql.insertOrThrow(VinariumDb.TABLE_OUTBOX, null, values)
     }
 
-    private fun loadCellar(sql: SQLiteDatabase): Cellar? = sql.queryFirst(
-        "SELECT * FROM ${VinariumDb.TABLE_CELLAR} ORDER BY id LIMIT 1",
+    private fun loadCellars(sql: SQLiteDatabase): List<Cellar> = sql.queryList(
+        "SELECT * FROM ${VinariumDb.TABLE_CELLAR} ORDER BY id",
     ) { it.toCellar() }
 
-    private fun ensureCellar(sql: SQLiteDatabase): Cellar {
-        loadCellar(sql)?.let { return it }
+    private fun loadCellarById(sql: SQLiteDatabase, id: Long): Cellar? = sql.queryFirst(
+        "SELECT * FROM ${VinariumDb.TABLE_CELLAR} WHERE id = ?",
+        arrayOf(id.toString()),
+    ) { it.toCellar() }
+
+    private fun loadCellarByUuid(sql: SQLiteDatabase, uuid: String): Cellar? = sql.queryFirst(
+        "SELECT * FROM ${VinariumDb.TABLE_CELLAR} WHERE uuid = ?",
+        arrayOf(uuid),
+    ) { it.toCellar() }
+
+    private fun resolveActiveCellar(sql: SQLiteDatabase): Cellar? =
+        CellarRules.activeCellar(loadCellars(sql), prefs.activeCellarUuid) { it.uuid }
+
+    private fun createCellarWithDefaultShelf(
+        sql: SQLiteDatabase,
+        name: String,
+        currency: String,
+        location: String?,
+    ): Cellar {
+        val uuid = newUuid()
+        val values = ContentValues().apply {
+            put("name", name)
+            put("currency", currency)
+            putNullable("location", location)
+            put("created_at", Dates.formatTimestamp())
+        }
+        val cellarId = insertWithMeta(sql, VinariumDb.TABLE_CELLAR, uuid, values)
+        insertShelfInternal(
+            sql,
+            cellarId,
+            defaultLabels.shelfName(1),
+            0,
+            Defaults.DEFAULT_COMPARTMENTS,
+            Defaults.DEFAULT_LEVELS_CONFIG,
+        )
+        return loadCellarById(sql, cellarId) ?: error("Cellar $cellarId was not inserted")
+    }
+
+    private fun ensureActiveCellar(sql: SQLiteDatabase): Cellar {
+        resolveActiveCellar(sql)?.let { return it }
         val uuid = newUuid()
         val values = ContentValues().apply {
             put("name", defaultLabels.cellarName)
+            put("currency", Currencies.DEFAULT)
+            putNull("location")
             put("created_at", Dates.formatTimestamp())
         }
         val id = insertWithMeta(sql, VinariumDb.TABLE_CELLAR, uuid, values)
-        return loadCellar(sql) ?: error("Cellar $id was not inserted")
+        return loadCellarById(sql, id) ?: error("Cellar $id was not inserted")
     }
 
     private fun loadShelf(sql: SQLiteDatabase, id: Long): Shelf? = sql.queryFirst(
@@ -1670,9 +1787,22 @@ class VinariumRepository(
         )
     }
 
-    private fun renumberShelves(sql: SQLiteDatabase) {
+    private fun parkBottlesInCellar(sql: SQLiteDatabase, cellarId: Long): Int {
+        val values = ContentValues().apply { putNull("slot_id") }
+        return sql.update(
+            VinariumDb.TABLE_BOTTLE,
+            values,
+            "slot_id IN (SELECT s.id FROM ${VinariumDb.TABLE_SLOT} s " +
+                "JOIN ${VinariumDb.TABLE_COMPARTMENT} c ON s.compartment_id = c.id " +
+                "JOIN ${VinariumDb.TABLE_SHELF} sh ON c.shelf_id = sh.id WHERE sh.cellar_id = ?)",
+            arrayOf(cellarId.toString()),
+        )
+    }
+
+    private fun renumberShelves(sql: SQLiteDatabase, cellarId: Long) {
         val shelves = sql.queryList(
-            "SELECT id FROM ${VinariumDb.TABLE_SHELF} ORDER BY sort_order, id",
+            "SELECT id FROM ${VinariumDb.TABLE_SHELF} WHERE cellar_id = ? ORDER BY sort_order, id",
+            arrayOf(cellarId.toString()),
         ) { it.getLong(0) }
         shelves.forEachIndexed { index, id ->
             val values = ContentValues().apply { put("sort_order", index) }

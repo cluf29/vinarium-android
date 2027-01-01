@@ -7,6 +7,7 @@ import ch.cluf.vinarium.testBottle
 import ch.cluf.vinarium.testDetail
 import ch.cluf.vinarium.testProducer
 import ch.cluf.vinarium.testPurchase
+import ch.cluf.vinarium.testSlot
 import ch.cluf.vinarium.testVintage
 import ch.cluf.vinarium.testWine
 import org.junit.Assert.assertEquals
@@ -205,6 +206,39 @@ class InventoryReportTest {
 
         assertTrue(report.isEmpty)
         assertEquals(0, report.totalBottles)
+    }
+
+    @Test
+    fun `cellar scoped report only counts bottles placed in that cellar slots`() {
+        fun placed(bottleId: Long, slotId: Long?, producerId: Long, wineId: Long): BottleDetail {
+            val producer = testProducer(id = producerId, name = "Domaine $producerId")
+            val wine = testWine(id = wineId, producerId = producerId, name = "Vin $wineId")
+            val vintage = testVintage(id = wineId * 100, wineId = wineId, year = 2020)
+            val purchase = testPurchase(id = bottleId, vintageId = vintage.id, unitPrice = 10.0)
+            val bottle = testBottle(id = bottleId, purchaseId = purchase.id, slotId = slotId)
+            val slot = slotId?.let { testSlot(id = it) }
+            return testDetail(bottle = bottle, purchase = purchase, vintage = vintage, wine = wine, producer = producer, slot = slot)
+        }
+
+        val bottles = listOf(
+            placed(1, 11, 1, 10),
+            placed(2, 12, 1, 10),
+            placed(3, 21, 2, 20),
+            placed(4, null, 3, 30),
+            placed(5, 11, 1, 10).copy(bottle = testBottle(id = 5, purchaseId = 5, slotId = null, status = BottleStatus.CONSUMED)),
+        )
+
+        val cellarA = InventoryReport.buildForCellar(bottles, date, setOf(11L, 12L))
+        assertEquals(2, cellarA.totalBottles)
+        assertEquals(1, cellarA.producerCount)
+        assertEquals(listOf("Domaine 1"), cellarA.producers.map { it.name })
+
+        val cellarB = InventoryReport.buildForCellar(bottles, date, setOf(21L))
+        assertEquals(1, cellarB.totalBottles)
+        assertEquals(listOf("Domaine 2"), cellarB.producers.map { it.name })
+
+        val empty = InventoryReport.buildForCellar(bottles, date, emptySet())
+        assertTrue(empty.isEmpty)
     }
 
     @Test

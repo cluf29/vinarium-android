@@ -21,14 +21,18 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -46,6 +50,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -55,8 +60,10 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import ch.cluf.vinarium.AppContainer
 import ch.cluf.vinarium.R
+import ch.cluf.vinarium.core.Currencies
 import ch.cluf.vinarium.core.Defaults
 import ch.cluf.vinarium.data.model.BottleDetail
+import ch.cluf.vinarium.data.model.Cellar
 import ch.cluf.vinarium.data.model.CellarTree
 import ch.cluf.vinarium.data.model.LevelConfig
 import ch.cluf.vinarium.data.model.SlotRow
@@ -77,15 +84,20 @@ import ch.cluf.vinarium.ui.theme.wineColor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.Locale
 
 private data class CellarData(
     val tree: CellarTree?,
+    val cellars: List<Cellar>,
     val parked: List<BottleDetail>,
     val linked: Boolean,
 )
 
 private sealed interface CellarDialog {
-    data object RenameCellar : CellarDialog
+    data object PickCellar : CellarDialog
+    data object CreateCellar : CellarDialog
+    data object EditCellar : CellarDialog
+    data object DeleteCellar : CellarDialog
     data object CreateShelf : CellarDialog
     data class RenameShelf(val shelfId: Long, val current: String) : CellarDialog
     data class DeleteShelf(val shelfId: Long, val name: String) : CellarDialog
@@ -102,6 +114,7 @@ private sealed interface CellarDialog {
 fun CellarScreen(container: AppContainer, nav: AppNav) {
     val repository = container.repository
     val prefs = container.prefs
+    val sync = container.syncEngine
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -118,6 +131,7 @@ fun CellarScreen(container: AppContainer, nav: AppNav) {
         val result = withContext(Dispatchers.IO) {
             CellarData(
                 tree = repository.getCellarTree(),
+                cellars = repository.listCellars(),
                 parked = repository.getParkedBottles(),
                 linked = prefs.linked,
             )
@@ -140,9 +154,14 @@ fun CellarScreen(container: AppContainer, nav: AppNav) {
         LoadingState()
         return
     }
-    val current = data
-    val tree = current?.tree
-    val linked = current?.linked ?: false
+    val current = data ?: CellarData(
+        tree = null,
+        cellars = emptyList(),
+        parked = emptyList(),
+        linked = false,
+    )
+    val tree = current.tree
+    val linked = current.linked
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -157,30 +176,99 @@ fun CellarScreen(container: AppContainer, nav: AppNav) {
                         style = MaterialTheme.typography.headlineSmall,
                         modifier = Modifier.weight(1f),
                     )
-                    if (!linked && tree != null) {
-                        IconButton(onClick = { dialog = CellarDialog.RenameCellar }) {
+                    IconButton(
+                        onClick = { dialog = CellarDialog.CreateCellar },
+                        enabled = !busy,
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_add),
+                            contentDescription = stringResource(R.string.cellar_new),
+                        )
+                    }
+                    if (tree != null) {
+                        IconButton(
+                            onClick = { dialog = CellarDialog.EditCellar },
+                            enabled = !busy,
+                        ) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_edit),
-                                contentDescription = stringResource(R.string.cellar_rename),
+                                contentDescription = stringResource(R.string.cellar_edit),
+                            )
+                        }
+                    }
+                    if (tree != null && current.cellars.size > 1) {
+                        IconButton(
+                            onClick = { dialog = CellarDialog.DeleteCellar },
+                            enabled = !busy,
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_delete),
+                                contentDescription = stringResource(R.string.action_delete),
+                                tint = MaterialTheme.colorScheme.error,
                             )
                         }
                     }
                 }
                 if (tree != null) {
-                    Text(
-                        text = tree.cellar.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        text = stringResource(
-                            R.string.cellar_occupied,
-                            tree.occupiedCount,
-                            tree.slotCount,
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    val cellar = tree.cellar
+                    Surface(
+                        onClick = { dialog = CellarDialog.PickCellar },
+                        shape = MaterialTheme.shapes.medium,
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                Text(
+                                    text = cellar.name,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                val location = cellar.location
+                                if (!location.isNullOrBlank()) {
+                                    Text(
+                                        text = location,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                Text(
+                                    text = stringResource(
+                                        R.string.cellar_occupied,
+                                        tree.occupiedCount,
+                                        tree.slotCount,
+                                    ),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Surface(
+                                shape = MaterialTheme.shapes.small,
+                                color = MaterialTheme.colorScheme.secondaryContainer,
+                            ) {
+                                Text(
+                                    text = cellar.currency,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                )
+                            }
+                            Spacer(Modifier.width(6.dp))
+                            Icon(
+                                painter = painterResource(R.drawable.ic_chevron_down),
+                                contentDescription = stringResource(R.string.cellar_switch),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                 }
                 if (busy) {
                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
@@ -265,13 +353,13 @@ fun CellarScreen(container: AppContainer, nav: AppNav) {
                 Text(
                     text = stringResource(
                         R.string.cellar_parked_title,
-                        current?.parked?.size ?: 0,
+                        current.parked.size,
                     ),
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(top = 8.dp),
                 )
             }
-            val parked = current?.parked.orEmpty()
+            val parked = current.parked
             if (parked.isEmpty()) {
                 item {
                     Text(
@@ -294,19 +382,142 @@ fun CellarScreen(container: AppContainer, nav: AppNav) {
 
     // Dialogs
     when (val activeDialog = dialog) {
-        CellarDialog.RenameCellar -> {
-            val initial = tree?.cellar?.name.orEmpty()
-            TextInputDialog(
-                title = stringResource(R.string.cellar_rename),
-                label = stringResource(R.string.label_name),
-                initialValue = initial,
-                confirmLabel = stringResource(R.string.action_save),
-                onConfirm = { name ->
-                    dialog = null
-                    launchCellar({ repository.renameCellar(name) }) { reloadKey++ }
+        CellarDialog.PickCellar -> {
+            val cellars = current.cellars
+            val activeUuid = tree?.cellar?.uuid
+            AlertDialog(
+                onDismissRequest = { dialog = null },
+                title = { Text(stringResource(R.string.cellar_pick_title)) },
+                text = {
+                    Column(
+                        modifier = Modifier.verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        cellars.forEach { cellar ->
+                            val selected = cellar.uuid == activeUuid
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .selectable(
+                                        selected = selected,
+                                        role = Role.RadioButton,
+                                        onClick = {
+                                            dialog = null
+                                            if (!selected) {
+                                                launchCellar({ repository.setActiveCellar(cellar.uuid) }) {
+                                                    reloadKey++
+                                                }
+                                            }
+                                        },
+                                    )
+                                    .padding(vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                RadioButton(selected = selected, onClick = null)
+                                Column(modifier = Modifier.padding(start = 8.dp)) {
+                                    Text(text = cellar.name, style = MaterialTheme.typography.bodyLarge)
+                                    val location = cellar.location
+                                    if (!location.isNullOrBlank()) {
+                                        Text(
+                                            text = location,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                    Text(
+                                        text = cellar.currency,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                    }
                 },
-                onDismiss = { dialog = null },
+                confirmButton = {
+                    TextButton(onClick = { dialog = null }) {
+                        Text(stringResource(R.string.action_cancel))
+                    }
+                },
             )
+        }
+        CellarDialog.CreateCellar -> {
+            CellarFormDialog(
+                title = stringResource(R.string.cellar_new),
+                initialName = "",
+                initialCurrency = tree?.cellar?.currency ?: Currencies.DEFAULT,
+                initialLocation = "",
+                confirmLabel = stringResource(R.string.action_save),
+                onDismiss = { dialog = null },
+                onConfirm = { name, currency, location ->
+                    dialog = null
+                    launchCellar({
+                        val created = if (linked) {
+                            sync.createCellar(name, currency, location)
+                        } else {
+                            repository.createCellar(name, currency, location)
+                        }
+                        repository.setActiveCellar(created.uuid)
+                        created
+                    }) { reloadKey++ }
+                },
+            )
+        }
+        CellarDialog.EditCellar -> {
+            val cellar = tree?.cellar
+            if (cellar != null) {
+                CellarFormDialog(
+                    title = stringResource(R.string.cellar_edit),
+                    initialName = cellar.name,
+                    initialCurrency = cellar.currency,
+                    initialLocation = cellar.location.orEmpty(),
+                    confirmLabel = stringResource(R.string.action_save),
+                    onDismiss = { dialog = null },
+                    onConfirm = { name, currency, location ->
+                        dialog = null
+                        launchCellar({
+                            if (linked) {
+                                sync.updateCellar(
+                                    uuid = cellar.uuid,
+                                    name = name,
+                                    currency = currency,
+                                    location = location,
+                                    updateLocation = true,
+                                )
+                            } else {
+                                repository.updateCellar(
+                                    uuid = cellar.uuid,
+                                    name = name,
+                                    currency = currency,
+                                    location = location,
+                                    updateLocation = true,
+                                )
+                            }
+                        }) { reloadKey++ }
+                    },
+                )
+            }
+        }
+        CellarDialog.DeleteCellar -> {
+            val cellar = tree?.cellar
+            if (cellar != null && current.cellars.size > 1) {
+                ConfirmDialog(
+                    title = stringResource(R.string.cellar_delete_title),
+                    message = stringResource(R.string.cellar_delete_body),
+                    confirmLabel = stringResource(R.string.action_delete),
+                    destructive = true,
+                    onConfirm = {
+                        dialog = null
+                        launchCellar({
+                            if (linked) sync.deleteCellar(cellar.uuid) else repository.deleteCellar(cellar.uuid)
+                        }) { moved ->
+                            nav.showMessage(context.getString(R.string.cellar_delete_done, moved))
+                            reloadKey++
+                        }
+                    },
+                    onDismiss = { dialog = null },
+                )
+            }
         }
         CellarDialog.CreateShelf -> {
             CreateShelfDialog(
@@ -731,6 +942,99 @@ private fun ParkedBottleRow(
             }
         }
     }
+}
+
+@Composable
+private fun CellarFormDialog(
+    title: String,
+    initialName: String,
+    initialCurrency: String,
+    initialLocation: String,
+    confirmLabel: String,
+    onDismiss: () -> Unit,
+    onConfirm: (name: String, currency: String, location: String) -> Unit,
+) {
+    var name by remember { mutableStateOf(initialName) }
+    var currency by remember {
+        mutableStateOf(Currencies.normalize(initialCurrency) ?: Currencies.DEFAULT)
+    }
+    var location by remember { mutableStateOf(initialLocation) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val nameRequired = stringResource(R.string.add_name_required)
+    val currencyInvalid = stringResource(R.string.cellar_currency_invalid)
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                FormField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = stringResource(R.string.label_name) + " *",
+                )
+                FormField(
+                    value = location,
+                    onValueChange = { location = it },
+                    label = stringResource(R.string.label_location),
+                )
+                Text(
+                    text = stringResource(R.string.label_currency),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Currencies.SUGGESTED.forEach { code ->
+                        FilterChip(
+                            selected = currency == code,
+                            onClick = { currency = code },
+                            label = { Text(code) },
+                        )
+                    }
+                }
+                FormField(
+                    value = currency,
+                    onValueChange = { input ->
+                        currency = input.filter { it.isLetter() }.take(3).uppercase(Locale.ROOT)
+                    },
+                    label = stringResource(R.string.label_currency),
+                )
+                if (error != null) {
+                    Text(
+                        text = error!!,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val cleanName = name.trim()
+                    val cleanCurrency = Currencies.normalize(currency).orEmpty()
+                    when {
+                        cleanName.isEmpty() -> error = nameRequired
+                        !Currencies.isValid(cleanCurrency) -> error = currencyInvalid
+                        else -> onConfirm(cleanName, cleanCurrency, location.trim())
+                    }
+                },
+            ) {
+                Text(confirmLabel)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
 }
 
 @Composable

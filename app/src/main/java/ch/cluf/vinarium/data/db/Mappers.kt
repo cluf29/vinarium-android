@@ -2,6 +2,7 @@ package ch.cluf.vinarium.data.db
 
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
+import ch.cluf.vinarium.core.Currencies
 import ch.cluf.vinarium.data.model.Bottle
 import ch.cluf.vinarium.data.model.BottleStatus
 import ch.cluf.vinarium.data.model.Cellar
@@ -56,6 +57,8 @@ internal fun Cursor.toCellar(): Cellar = Cellar(
     serverId = longOrNull("server_id"),
     version = getLong(getColumnIndexOrThrow("version")),
     name = getString(getColumnIndexOrThrow("name")),
+    currency = Currencies.sanitize(stringOrNull("currency")),
+    location = stringOrNull("location"),
     createdAt = getString(getColumnIndexOrThrow("created_at")),
 )
 

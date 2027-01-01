@@ -23,7 +23,9 @@ class VinariumDb(context: Context) : SQLiteOpenHelper(context.applicationContext
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // Version 1 is the first schema; future versions add migrations here.
+        for (statement in upgradeStatements(oldVersion, newVersion)) {
+            db.execSQL(statement)
+        }
     }
 
     /** Runs [block] in a transaction (nested transactions are supported by SQLiteDatabase). */
@@ -41,7 +43,21 @@ class VinariumDb(context: Context) : SQLiteOpenHelper(context.applicationContext
 
     companion object {
         const val DB_NAME = "vinarium.db"
-        const val DB_VERSION = 1
+        const val DB_VERSION = 2
+
+        const val MIGRATION_1_2_ADD_CURRENCY_SQL =
+            "ALTER TABLE cellar ADD COLUMN currency TEXT NOT NULL DEFAULT 'EUR'"
+        const val MIGRATION_1_2_ADD_LOCATION_SQL =
+            "ALTER TABLE cellar ADD COLUMN location TEXT"
+
+        /** Idempotent list of SQL statements to migrate [oldVersion] to [newVersion]. */
+        fun upgradeStatements(oldVersion: Int, newVersion: Int = DB_VERSION): List<String> =
+            buildList {
+                if (oldVersion < 2 && newVersion >= 2) {
+                    add(MIGRATION_1_2_ADD_CURRENCY_SQL)
+                    add(MIGRATION_1_2_ADD_LOCATION_SQL)
+                }
+            }
 
         const val TABLE_CELLAR = "cellar"
         const val TABLE_SHELF = "shelf"
@@ -73,7 +89,7 @@ class VinariumDb(context: Context) : SQLiteOpenHelper(context.applicationContext
 
         /** Column names accepted for dynamic sync queries (whitelist, no SQL injection). */
         val TABLE_COLUMNS: Map<String, Set<String>> = buildMap {
-            put(TABLE_CELLAR, setOf("id", "uuid", "server_id", "version", "name", "created_at"))
+            put(TABLE_CELLAR, setOf("id", "uuid", "server_id", "version", "name", "currency", "location", "created_at"))
             put(TABLE_SHELF, setOf("id", "uuid", "server_id", "version", "cellar_id", "name", "sort_order"))
             put(TABLE_COMPARTMENT, setOf("id", "uuid", "server_id", "version", "shelf_id", "label", "sort_order"))
             put(TABLE_LEVEL, setOf(
@@ -116,7 +132,8 @@ class VinariumDb(context: Context) : SQLiteOpenHelper(context.applicationContext
         """
 
         val SCHEMA_STATEMENTS: List<String> = listOf(
-            "CREATE TABLE $TABLE_CELLAR ($META, name TEXT NOT NULL, created_at TEXT NOT NULL)",
+            """CREATE TABLE $TABLE_CELLAR ($META, name TEXT NOT NULL,
+                currency TEXT NOT NULL DEFAULT 'EUR', location TEXT, created_at TEXT NOT NULL)""",
             """CREATE TABLE $TABLE_SHELF ($META,
                 cellar_id INTEGER NOT NULL REFERENCES $TABLE_CELLAR(id) ON DELETE CASCADE,
                 name TEXT NOT NULL, sort_order INTEGER NOT NULL DEFAULT 0)""",

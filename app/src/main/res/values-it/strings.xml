@@ -73,6 +73,7 @@
     <string name="label_website">Sito web</string>
     <string name="label_barcode">Codice a barre</string>
     <string name="label_name">Nome</string>
+    <string name="label_location">Località</string>
     <string name="label_purchase_date">Data di acquisto</string>
     <string name="label_vendor">Venditore</string>
     <string name="label_unit_price">Prezzo unitario</string>
@@ -272,8 +273,16 @@
 
     <!-- Cellar -->
     <string name="cellar_title">Cantina</string>
-    <string name="cellar_linked_readonly">Struttura gestita da Nextcloud (sola lettura)</string>
+    <string name="cellar_linked_readonly">Scaffali e scomparti gestiti da Nextcloud (sola lettura)</string>
     <string name="cellar_rename">Rinomina cantina</string>
+    <string name="cellar_new">Nuova cantina</string>
+    <string name="cellar_edit">Modifica cantina</string>
+    <string name="cellar_pick_title">Scegli una cantina</string>
+    <string name="cellar_switch">Cambia cantina</string>
+    <string name="cellar_currency_invalid">Codice valuta non valido (3 lettere maiuscole, es. EUR)</string>
+    <string name="cellar_delete_title">Eliminare la cantina?</string>
+    <string name="cellar_delete_body">Le bottiglie nei suoi scomparti saranno parcheggiate. Produttori, vini, acquisti e degustazioni vengono conservati.</string>
+    <string name="cellar_delete_done">Cantina eliminata, %1$d bottiglia/e parcheggiata/e</string>
     <string name="cellar_add_shelf">Aggiungi uno scaffale</string>
     <string name="cellar_occupied">%1$d / %2$d posti occupati</string>
     <string name="cellar_no_shelves">Nessuno scaffale</string>

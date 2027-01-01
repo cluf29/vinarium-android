@@ -73,6 +73,7 @@
     <string name="label_website">Sitio web</string>
     <string name="label_barcode">Código de barras</string>
     <string name="label_name">Nombre</string>
+    <string name="label_location">Ubicación</string>
     <string name="label_purchase_date">Fecha de compra</string>
     <string name="label_vendor">Vendedor</string>
     <string name="label_unit_price">Precio unitario</string>
@@ -272,8 +273,16 @@
 
     <!-- Cellar -->
     <string name="cellar_title">Bodega</string>
-    <string name="cellar_linked_readonly">Estructura gestionada desde Nextcloud (solo lectura)</string>
+    <string name="cellar_linked_readonly">Estanterías y compartimentos gestionados desde Nextcloud (solo lectura)</string>
     <string name="cellar_rename">Renombrar la bodega</string>
+    <string name="cellar_new">Nueva bodega</string>
+    <string name="cellar_edit">Editar bodega</string>
+    <string name="cellar_pick_title">Elegir una bodega</string>
+    <string name="cellar_switch">Cambiar de bodega</string>
+    <string name="cellar_currency_invalid">Código de moneda no válido (3 letras mayúsculas, p. ej. EUR)</string>
+    <string name="cellar_delete_title">¿Eliminar la bodega?</string>
+    <string name="cellar_delete_body">Las botellas de sus compartimentos se aparcarán. Se conservan productores, vinos, compras y degustaciones.</string>
+    <string name="cellar_delete_done">Bodega eliminada, %1$d botella(s) aparcada(s)</string>
     <string name="cellar_add_shelf">Añadir una estantería</string>
     <string name="cellar_occupied">%1$d / %2$d huecos ocupados</string>
     <string name="cellar_no_shelves">No hay estanterías</string>

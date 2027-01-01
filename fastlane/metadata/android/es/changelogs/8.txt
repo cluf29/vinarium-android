@@ -1,0 +1,1 @@
+Novedad: varias bodegas por cuenta, cada una con su ubicación y moneda (CHF, EUR, USD…). Selector de bodega, moneda por defecto en nuevas compras, PDF limitado a la bodega activa.

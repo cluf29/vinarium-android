@@ -1,0 +1,1 @@
+Nouveau : plusieurs caves par compte, chacune avec sa localisation et sa devise (CHF, EUR, USD…). Sélecteur de cave, devise par défaut pour les nouveaux achats, PDF limité à la cave active.

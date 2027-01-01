@@ -1,0 +1,1 @@
+New: several cellars per account, each with its own location and currency (CHF, EUR, USD…). Cellar selector, currency default for new purchases, PDF scoped to the active cellar.

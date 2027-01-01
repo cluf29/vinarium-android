@@ -162,8 +162,11 @@ class SyncDao(private val helper: VinariumDb) {
         val values = ContentValues()
         when (entity) {
             TABLE_CELLAR -> {
-                values.put("name", data.stringOrNull("name") ?: "")
-                values.put("created_at", data.stringOrNull("createdAt") ?: Dates.formatTimestamp())
+                val fields = CellarSync.fromServer(data, Dates.formatTimestamp())
+                values.put("name", fields.name)
+                values.put("currency", fields.currency)
+                values.putNullable("location", fields.location)
+                values.put("created_at", fields.createdAt)
             }
 
             TABLE_SHELF -> {

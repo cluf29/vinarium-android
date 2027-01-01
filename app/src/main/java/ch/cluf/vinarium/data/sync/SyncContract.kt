@@ -1,5 +1,7 @@
 package ch.cluf.vinarium.data.sync
 
+import ch.cluf.vinarium.data.model.Cellar
+
 /** Result of a credential/server probe. */
 data class ConnectionTest(
     val ok: Boolean,
@@ -70,4 +72,20 @@ interface SyncEngine {
     suspend fun completeLink(mode: CompleteLinkMode): SyncResult
     suspend fun syncNow(): SyncResult
     suspend fun disconnect()
+
+    /**
+     * Linked-mode cellar mutations (the server owns the structure). They call
+     * `POST/PATCH/DELETE /api/v1/cellars[...]` and refresh the local mirror.
+     * On network/HTTP failure the local data is left untouched and an
+     * [java.io.IOException] with a readable message is thrown.
+     */
+    suspend fun createCellar(name: String, currency: String, location: String? = null): Cellar
+    suspend fun updateCellar(
+        uuid: String,
+        name: String? = null,
+        currency: String? = null,
+        location: String? = null,
+        updateLocation: Boolean = location != null,
+    ): Cellar
+    suspend fun deleteCellar(uuid: String): Int
 }
