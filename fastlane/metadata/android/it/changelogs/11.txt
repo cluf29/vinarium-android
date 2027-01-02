@@ -1,0 +1,1 @@
+Novità: esportazione CSV (cantina attiva o tutte), condivisione testuale di una scheda vino o di una degustazione (senza dati personali) e tema Nero (OLED).

@@ -2,12 +2,14 @@ package ch.cluf.vinarium.settings
 
 /**
  * Theme chosen in the app. [SYSTEM] follows the Android light/dark setting;
- * [LIGHT] and [DARK] force the theme.
+ * [LIGHT] and [DARK] force the theme; [OLED] forces the dark theme with a
+ * pure black background.
  */
 enum class ThemeMode {
     SYSTEM,
     LIGHT,
     DARK,
+    OLED,
 }
 
 /**
@@ -25,5 +27,5 @@ object ThemeModePreferences {
 fun ThemeMode.isDarkTheme(systemInDark: Boolean): Boolean = when (this) {
     ThemeMode.SYSTEM -> systemInDark
     ThemeMode.LIGHT -> false
-    ThemeMode.DARK -> true
+    ThemeMode.DARK, ThemeMode.OLED -> true
 }

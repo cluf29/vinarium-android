@@ -63,6 +63,7 @@ import ch.cluf.vinarium.data.backup.BackupErrorReason
 import ch.cluf.vinarium.data.backup.BackupException
 import ch.cluf.vinarium.data.backup.BackupNaming
 import ch.cluf.vinarium.data.backup.StagedBackup
+import ch.cluf.vinarium.data.export.CellarCsvNaming
 import ch.cluf.vinarium.data.pdf.InventoryPdfExporter
 import ch.cluf.vinarium.data.sync.CompleteLinkMode
 import ch.cluf.vinarium.data.sync.ConnectionTest
@@ -140,6 +141,8 @@ fun SettingsScreen(container: AppContainer, nav: AppNav) {
     var pendingDecision by remember { mutableStateOf<PendingDecision?>(null) }
     var confirmDisconnect by remember { mutableStateOf(false) }
     var pdfExporting by remember { mutableStateOf(false) }
+    var csvExporting by remember { mutableStateOf(false) }
+    var csvAllCellars by remember { mutableStateOf(false) }
     var backupBusy by remember { mutableStateOf(false) }
     var backupBusyLabel by remember { mutableStateOf<String?>(null) }
     var pendingRestore by remember { mutableStateOf<PendingRestore?>(null) }
@@ -417,18 +420,7 @@ fun SettingsScreen(container: AppContainer, nav: AppNav) {
             } catch (c: CancellationException) {
                 throw c
             } catch (t: Throwable) {
-                withContext(Dispatchers.IO) {
-                    val deleted = runCatching {
-                        DocumentsContract.deleteDocument(context.contentResolver, uri)
-                    }.getOrDefault(false)
-                    if (!deleted) {
-                        try {
-                            context.contentResolver.delete(uri, null, null)
-                        } catch (_: Throwable) {
-                            // Best effort: the destination provider may not support deletion.
-                        }
-                    }
-                }
+                deletePartialDocument(context, uri)
                 nav.showMessage(backupErrorMessage(context, t))
             } finally {
                 val file = tempFile
@@ -437,6 +429,37 @@ fun SettingsScreen(container: AppContainer, nav: AppNav) {
                 }
                 backupBusy = false
                 backupBusyLabel = null
+            }
+        }
+    }
+
+    fun writeCsvTo(uri: Uri, allCellars: Boolean) {
+        if (csvExporting) return
+        csvExporting = true
+        scope.launch {
+            var started = false
+            try {
+                val document = withContext(Dispatchers.IO) {
+                    repository.exportCsv(activeCellarOnly = !allCellars)
+                }
+                withContext(Dispatchers.IO) {
+                    val output = context.contentResolver.openOutputStream(uri, "w")
+                        ?: throw IOException("Cannot open CSV destination")
+                    started = true
+                    output.use { out ->
+                        out.write(document.content.toByteArray(Charsets.UTF_8))
+                    }
+                }
+                nav.showMessage(
+                    context.getString(R.string.csv_export_success, document.rowCount),
+                )
+            } catch (c: CancellationException) {
+                throw c
+            } catch (t: Throwable) {
+                if (started) deletePartialDocument(context, uri)
+                nav.showMessage(t.message ?: context.getString(R.string.error_generic))
+            } finally {
+                csvExporting = false
             }
         }
     }
@@ -474,6 +497,11 @@ fun SettingsScreen(container: AppContainer, nav: AppNav) {
     ) { uri ->
         if (uri != null) copyBackupTo(uri)
     }
+    val createCsvLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/csv"),
+    ) { uri ->
+        if (uri != null) writeCsvTo(uri, csvAllCellars)
+    }
     val openBackupLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
     ) { uri ->
@@ -483,6 +511,12 @@ fun SettingsScreen(container: AppContainer, nav: AppNav) {
     fun startExportBackup() {
         if (backupBusy) return
         createBackupLauncher.launch(BackupNaming.fileName())
+    }
+
+    fun startExportCsv(allCellars: Boolean) {
+        if (csvExporting) return
+        csvAllCellars = allCellars
+        createCsvLauncher.launch(CellarCsvNaming.fileName(allCellars))
     }
 
     fun startRestoreBackup() {
@@ -803,6 +837,43 @@ fun SettingsScreen(container: AppContainer, nav: AppNav) {
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
+                    text = stringResource(R.string.settings_csv_section),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    text = stringResource(R.string.settings_csv_intro),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (csvExporting) {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    Text(
+                        text = stringResource(R.string.csv_exporting),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                OutlinedAccentButton(
+                    text = stringResource(R.string.settings_csv_export_active_button),
+                    onClick = { startExportCsv(allCellars = false) },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !csvExporting,
+                )
+                OutlinedAccentButton(
+                    text = stringResource(R.string.settings_csv_export_all_button),
+                    onClick = { startExportCsv(allCellars = true) },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !csvExporting,
+                )
+            }
+        }
+
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
                     text = stringResource(R.string.settings_backup_section),
                     style = MaterialTheme.typography.titleMedium,
                 )
@@ -1056,6 +1127,22 @@ private fun themeModeLabelRes(mode: ThemeMode): Int = when (mode) {
     ThemeMode.SYSTEM -> R.string.settings_theme_system
     ThemeMode.LIGHT -> R.string.settings_theme_light
     ThemeMode.DARK -> R.string.settings_theme_dark
+    ThemeMode.OLED -> R.string.settings_theme_oled
+}
+
+private suspend fun deletePartialDocument(context: Context, uri: Uri) {
+    withContext(Dispatchers.IO) {
+        val deleted = runCatching {
+            DocumentsContract.deleteDocument(context.contentResolver, uri)
+        }.getOrDefault(false)
+        if (!deleted) {
+            try {
+                context.contentResolver.delete(uri, null, null)
+            } catch (_: Throwable) {
+                // Best effort: the destination provider may not support deletion.
+            }
+        }
+    }
 }
 
 private fun backupErrorMessage(context: Context, error: Throwable): String = when (error) {

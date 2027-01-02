@@ -55,6 +55,23 @@ private val DarkColors = darkColorScheme(
     outlineVariant = Color(0xFF514347),
 )
 
+/**
+ * Dark scheme with pure black backgrounds for OLED screens. Text and accent
+ * colours are inherited from [DarkColors] (WCAG AA contrast on black and on
+ * the near-black surface containers).
+ */
+internal val OledColors = DarkColors.copy(
+    background = Color(0xFF000000),
+    surface = Color(0xFF000000),
+    surfaceContainerLowest = Color(0xFF000000),
+    surfaceContainerLow = Color(0xFF120B0D),
+    surfaceContainer = Color(0xFF1A1114),
+    surfaceContainerHigh = Color(0xFF241A1D),
+    surfaceContainerHighest = Color(0xFF2F2327),
+    surfaceDim = Color(0xFF000000),
+    surfaceBright = Color(0xFF2F2327),
+)
+
 /** Display colour for a wine colour (used for dots and cellar slot markers). */
 fun wineColor(color: WineColor): Color = when (color) {
     WineColor.RED -> Color(0xFF8E1B2F)
@@ -75,10 +92,15 @@ fun bottleStatusColor(status: BottleStatus): Color = when (status) {
 @Composable
 fun VinariumTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    oledBlack: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
+        colorScheme = when {
+            oledBlack -> OledColors
+            darkTheme -> DarkColors
+            else -> LightColors
+        },
         content = content,
     )
 }

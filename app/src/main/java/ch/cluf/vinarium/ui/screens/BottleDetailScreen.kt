@@ -35,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -44,6 +45,7 @@ import androidx.compose.ui.window.Dialog
 import ch.cluf.vinarium.AppContainer
 import ch.cluf.vinarium.R
 import ch.cluf.vinarium.core.DrinkWindow
+import ch.cluf.vinarium.core.ShareText
 import ch.cluf.vinarium.data.model.BottleDetail
 import ch.cluf.vinarium.data.model.BottleStatus
 import ch.cluf.vinarium.data.model.PhotoSide
@@ -68,6 +70,9 @@ import ch.cluf.vinarium.ui.components.TastingFormContent
 import ch.cluf.vinarium.ui.components.TastingFormState
 import ch.cluf.vinarium.ui.components.WineColorDot
 import ch.cluf.vinarium.ui.components.defaultTastingForm
+import ch.cluf.vinarium.ui.components.rememberShareLabels
+import ch.cluf.vinarium.ui.components.rememberShareLocale
+import ch.cluf.vinarium.ui.components.shareTextIntent
 import ch.cluf.vinarium.ui.format.Formatters
 import ch.cluf.vinarium.ui.format.bottleLocationLabel
 import ch.cluf.vinarium.ui.format.bottleStatusLabel
@@ -99,7 +104,11 @@ private sealed interface BottleDialog {
 fun BottleDetailScreen(container: AppContainer, nav: AppNav, bottleId: Long) {
     val repository = container.repository
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     val currentYear = remember { LocalDate.now().year }
+    val shareLabels = rememberShareLabels()
+    val shareLocale = rememberShareLocale()
+    val shareChooserTitle = stringResource(R.string.share_chooser)
 
     var data by remember { mutableStateOf<BottleData?>(null) }
     var loaded by remember { mutableStateOf(false) }
@@ -135,7 +144,24 @@ fun BottleDetailScreen(container: AppContainer, nav: AppNav, bottleId: Long) {
         onBack = { nav.pop() },
         actions = {
             if (current != null) {
-                IconButton(onClick = { nav.push(Dest.EditVintage(current.detail.vintage.id)) }) {
+                val detail = current.detail
+                val shareText = ShareText.wineSheet(
+                    detail = detail,
+                    colorLabel = wineColorLabel(detail.color),
+                    labels = shareLabels,
+                    locale = shareLocale,
+                )
+                IconButton(
+                    onClick = {
+                        context.startActivity(shareTextIntent(shareText, shareChooserTitle))
+                    },
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_share),
+                        contentDescription = stringResource(R.string.action_share),
+                    )
+                }
+                IconButton(onClick = { nav.push(Dest.EditVintage(detail.vintage.id)) }) {
                     Icon(
                         painter = painterResource(R.drawable.ic_edit),
                         contentDescription = stringResource(R.string.action_edit_vintage),

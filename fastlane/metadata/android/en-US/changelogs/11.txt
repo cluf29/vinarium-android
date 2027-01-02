@@ -1,0 +1,1 @@
+New: CSV export (active or all cellars), share a wine sheet or a tasting as text (without personal data), and a Black (OLED) theme.

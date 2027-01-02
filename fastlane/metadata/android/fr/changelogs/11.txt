@@ -1,0 +1,1 @@
+Nouveau : export CSV (cave active ou toutes les caves), partage d'une fiche vin ou d'une dégustation en texte (sans données personnelles), et thème Noir (OLED).

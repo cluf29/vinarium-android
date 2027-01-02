@@ -40,6 +40,8 @@
     <string name="action_pick_gallery">Galerie</string>
     <string name="action_delete_photo">Foto löschen</string>
     <string name="action_camera_permission">Kamera erlauben</string>
+    <string name="action_share">Teilen</string>
+    <string name="share_chooser">Teilen mit</string>
 
     <!-- Content descriptions -->
     <string name="cd_photo">Foto</string>
@@ -426,6 +428,7 @@
     <string name="settings_theme_system">System</string>
     <string name="settings_theme_light">Hell</string>
     <string name="settings_theme_dark">Dunkel</string>
+    <string name="settings_theme_oled">Schwarz (OLED)</string>
     <string name="settings_about_section">Über</string>
     <string name="settings_about_version">Version %1$s</string>
     <string name="settings_about_license">Lizenz AGPL-3.0</string>
@@ -478,6 +481,14 @@
     <string name="pdf_footer_pattern">Vinarium · Kellerinventar · %1$s</string>
     <string name="pdf_empty_title">Keine Flaschen im Keller</string>
     <string name="pdf_empty_body">Fügen Sie Flaschen zu Ihrem Keller hinzu, um ein Inventar zu erstellen.</string>
+
+    <!-- CSV export -->
+    <string name="settings_csv_section">CSV-Export</string>
+    <string name="settings_csv_intro">Exportieren Sie Ihre Flaschen als CSV (UTF-8, Semikolon-getrennt) für eine Tabellenkalkulation: aktiver Keller oder alle Keller. Die Datei wird auf Ihrem Gerät erstellt, ohne Netzwerk.</string>
+    <string name="settings_csv_export_active_button">Aktiver Keller (CSV)</string>
+    <string name="settings_csv_export_all_button">Alle Keller (CSV)</string>
+    <string name="csv_exporting">CSV wird erstellt…</string>
+    <string name="csv_export_success">CSV exportiert: %1$d Flasche(n)</string>
 
     <!-- Local backup -->
     <string name="settings_backup_section">Lokale Sicherung</string>

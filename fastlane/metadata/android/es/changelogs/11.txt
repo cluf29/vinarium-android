@@ -1,0 +1,1 @@
+Novedad: exportación CSV (bodega activa o todas), compartir una ficha de vino o una cata como texto (sin datos personales) y tema Negro (OLED).

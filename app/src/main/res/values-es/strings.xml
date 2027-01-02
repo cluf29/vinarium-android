@@ -40,6 +40,8 @@
     <string name="action_pick_gallery">Galería</string>
     <string name="action_delete_photo">Eliminar foto</string>
     <string name="action_camera_permission">Permitir cámara</string>
+    <string name="action_share">Compartir</string>
+    <string name="share_chooser">Compartir con</string>
 
     <!-- Content descriptions -->
     <string name="cd_photo">Foto</string>
@@ -426,6 +428,7 @@
     <string name="settings_theme_system">Sistema</string>
     <string name="settings_theme_light">Claro</string>
     <string name="settings_theme_dark">Oscuro</string>
+    <string name="settings_theme_oled">Negro (OLED)</string>
     <string name="settings_about_section">Acerca de</string>
     <string name="settings_about_version">Versión %1$s</string>
     <string name="settings_about_license">Licencia AGPL-3.0</string>
@@ -478,6 +481,14 @@
     <string name="pdf_footer_pattern">Vinarium · Inventario de bodega · %1$s</string>
     <string name="pdf_empty_title">No hay botellas en la bodega</string>
     <string name="pdf_empty_body">Añade botellas a tu bodega para generar un inventario.</string>
+
+    <!-- CSV export -->
+    <string name="settings_csv_section">Exportación CSV</string>
+    <string name="settings_csv_intro">Exporta tus botellas en CSV (UTF-8, separador punto y coma) para una hoja de cálculo: bodega activa o todas las bodegas. El archivo se crea en tu dispositivo, sin red.</string>
+    <string name="settings_csv_export_active_button">Bodega activa (CSV)</string>
+    <string name="settings_csv_export_all_button">Todas las bodegas (CSV)</string>
+    <string name="csv_exporting">Generando CSV…</string>
+    <string name="csv_export_success">CSV exportado: %1$d botella(s)</string>
 
     <!-- Local backup -->
     <string name="settings_backup_section">Copia de seguridad local</string>

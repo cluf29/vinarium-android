@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.6.0] - 2027-01-02
+
+### Added
+
+- **CSV export** (#18): Settings → Export CSV saves the active cellar or all
+  cellars through the system file picker — no network, no storage permission,
+  in standalone and Nextcloud-linked modes. UTF-8 with BOM, `;` separator,
+  RFC 4180 escaping and formula injection neutralized; 19 stable English
+  column headers, the first fifteen matching the Nextcloud Vinarium CSV
+  export, plus appellation, country, region and location.
+- **Share a wine sheet or a tasting as text** (#20): a Share button on the
+  wine/vintage sheet, the bottle sheet and the tasting screen sends a plain
+  text summary through the Android share sheet (no network, no photo
+  attached). Personal data stays private: notes, storage location, purchase
+  details, tasting companions and the “would buy again” flag are never
+  included.
+- **OLED black theme** (#22): a fourth theme, “Black (OLED)”, uses a true
+  #000000 background with the dark palette; applied immediately and persisted
+  like the other modes. Text and accent colours meet WCAG AA contrast.
+
+**Full Changelog**: https://github.com/cluf29/vinarium-android/compare/v1.5.0...v1.6.0
+
 ## [1.5.0] - 2027-01-01
 
 ### Added

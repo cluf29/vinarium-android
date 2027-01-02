@@ -10,6 +10,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import ch.cluf.vinarium.data.sync.SyncScheduler
 import ch.cluf.vinarium.settings.AppLocale
+import ch.cluf.vinarium.settings.ThemeMode
 import ch.cluf.vinarium.settings.isDarkTheme
 import ch.cluf.vinarium.ui.VinariumAppRoot
 import ch.cluf.vinarium.ui.theme.VinariumTheme
@@ -30,7 +31,10 @@ class MainActivity : ComponentActivity() {
         val container = AppContainer.get(this)
         setContent {
             val themeMode = container.themeMode
-            VinariumTheme(darkTheme = themeMode.isDarkTheme(isSystemInDarkTheme())) {
+            VinariumTheme(
+                darkTheme = themeMode.isDarkTheme(isSystemInDarkTheme()),
+                oledBlack = themeMode == ThemeMode.OLED,
+            ) {
                 VinariumAppRoot(container)
             }
         }

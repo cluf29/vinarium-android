@@ -26,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -33,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import ch.cluf.vinarium.AppContainer
 import ch.cluf.vinarium.R
 import ch.cluf.vinarium.core.DrinkWindow
+import ch.cluf.vinarium.core.ShareText
 import ch.cluf.vinarium.data.model.BottleDetail
 import ch.cluf.vinarium.data.model.BottleStatus
 import ch.cluf.vinarium.data.model.Producer
@@ -48,6 +50,9 @@ import ch.cluf.vinarium.ui.components.Pill
 import ch.cluf.vinarium.ui.components.SecondaryScaffold
 import ch.cluf.vinarium.ui.components.SectionTitle
 import ch.cluf.vinarium.ui.components.WineColorDot
+import ch.cluf.vinarium.ui.components.rememberShareLabels
+import ch.cluf.vinarium.ui.components.rememberShareLocale
+import ch.cluf.vinarium.ui.components.shareTextIntent
 import ch.cluf.vinarium.ui.format.Formatters
 import ch.cluf.vinarium.ui.format.bottleLocationLabel
 import ch.cluf.vinarium.ui.format.bottleStatusLabel
@@ -68,7 +73,11 @@ private data class WineData(
 @Composable
 fun WineDetailScreen(container: AppContainer, nav: AppNav, wineId: Long) {
     val repository = container.repository
+    val context = LocalContext.current
     val currentYear = remember { LocalDate.now().year }
+    val shareLabels = rememberShareLabels()
+    val shareLocale = rememberShareLocale()
+    val shareChooserTitle = stringResource(R.string.share_chooser)
     var data by remember { mutableStateOf<WineData?>(null) }
     var loaded by remember { mutableStateOf(false) }
 
@@ -112,6 +121,7 @@ fun WineDetailScreen(container: AppContainer, nav: AppNav, wineId: Long) {
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                val colorLabel = wineColorLabel(current.wine.color)
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -131,7 +141,7 @@ fun WineDetailScreen(container: AppContainer, nav: AppNav, wineId: Long) {
                         }
                         Spacer(Modifier.height(8.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Pill(text = wineColorLabel(current.wine.color))
+                            Pill(text = colorLabel)
                             current.wine.appellation?.takeIf { it.isNotBlank() }?.let {
                                 Pill(text = it)
                             }
@@ -184,6 +194,14 @@ fun WineDetailScreen(container: AppContainer, nav: AppNav, wineId: Long) {
                     val vintageBottles = current.bottles.filter { it.vintage.id == vintage.id }
                     val stockCount = vintageBottles.count { it.status == BottleStatus.IN_STORAGE }
                     val status = DrinkWindow.status(vintage, currentYear)
+                    val shareText = ShareText.wineSheet(
+                        wine = current.wine,
+                        producer = current.producer,
+                        vintage = vintage,
+                        colorLabel = colorLabel,
+                        labels = shareLabels,
+                        locale = shareLocale,
+                    )
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -201,6 +219,16 @@ fun WineDetailScreen(container: AppContainer, nav: AppNav, wineId: Long) {
                                     Pill(text = drinkStatusLabel(status))
                                 }
                                 Spacer(Modifier.weight(1f))
+                                IconButton(
+                                    onClick = {
+                                        context.startActivity(shareTextIntent(shareText, shareChooserTitle))
+                                    },
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_share),
+                                        contentDescription = stringResource(R.string.action_share),
+                                    )
+                                }
                                 IconButton(onClick = { nav.push(Dest.EditVintage(vintage.id)) }) {
                                     Icon(
                                         painter = painterResource(R.drawable.ic_edit),

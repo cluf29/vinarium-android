@@ -6,6 +6,8 @@ import android.net.Uri
 import ch.cluf.vinarium.core.BottleFilter
 import ch.cluf.vinarium.core.BottleFiltering
 import ch.cluf.vinarium.core.BottleSort
+import ch.cluf.vinarium.core.CellarCsv
+import ch.cluf.vinarium.core.CellarCsvDocument
 import ch.cluf.vinarium.core.CellarRules
 import ch.cluf.vinarium.core.Currencies
 import ch.cluf.vinarium.core.Dates
@@ -1253,6 +1255,38 @@ class VinariumRepository(
         return InventoryReport.buildForCellar(loadAllBottleDetails(sql), date, slotIds)
     }
 
+    /**
+     * Builds the CSV export of bottles (see [CellarCsv] for the stable column
+     * schema). With [activeCellarOnly] true, only bottles placed in slots of
+     * the active cellar are exported; otherwise every local bottle is exported
+     * (all statuses, parked bottles included). Works in standalone and
+     * Nextcloud-linked modes alike.
+     */
+    fun exportCsv(
+        activeCellarOnly: Boolean,
+        zone: ZoneId = ZoneId.systemDefault(),
+    ): CellarCsvDocument {
+        val sql = helper.readableDatabase
+        val slotIds: Set<Long>? = if (!activeCellarOnly) {
+            null
+        } else {
+            val cellar = resolveActiveCellar(sql)
+            if (cellar == null) {
+                emptySet()
+            } else {
+                sql.queryList(
+                    "SELECT s.id FROM ${VinariumDb.TABLE_SLOT} s " +
+                        "JOIN ${VinariumDb.TABLE_COMPARTMENT} c ON s.compartment_id = c.id " +
+                        "JOIN ${VinariumDb.TABLE_SHELF} sh ON c.shelf_id = sh.id " +
+                        "WHERE sh.cellar_id = ?",
+                    arrayOf(cellar.id.toString()),
+                ) { it.getLong(0) }.toSet()
+            }
+        }
+        val maxRatings = loadMaxRatingByBottle(sql)
+        return CellarCsv.build(loadAllBottleDetails(sql), slotIds, maxRatings, zone)
+    }
+
     // =======================================================================
     // Local photos (vintage labels and tasting photos)
     // =======================================================================
@@ -1689,6 +1723,11 @@ class VinariumRepository(
             "JOIN ${VinariumDb.TABLE_BOTTLE} b ON t.bottle_id = b.id " +
             "JOIN ${VinariumDb.TABLE_PURCHASE} pu ON b.purchase_id = pu.id " +
             "WHERE t.rating IS NOT NULL GROUP BY pu.vintage_id",
+    ) { it.getLong(0) to it.getDouble(1) }.toMap()
+
+    private fun loadMaxRatingByBottle(sql: SQLiteDatabase): Map<Long, Double> = sql.queryList(
+        "SELECT bottle_id, MAX(rating) FROM ${VinariumDb.TABLE_TASTING} " +
+            "WHERE rating IS NOT NULL GROUP BY bottle_id",
     ) { it.getLong(0) to it.getDouble(1) }.toMap()
 
     // =======================================================================

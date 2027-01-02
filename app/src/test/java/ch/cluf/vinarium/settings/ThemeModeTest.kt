@@ -31,12 +31,19 @@ class ThemeModeTest {
         assertFalse(ThemeMode.LIGHT.isDarkTheme(systemInDark = true))
         assertTrue(ThemeMode.DARK.isDarkTheme(systemInDark = false))
         assertTrue(ThemeMode.DARK.isDarkTheme(systemInDark = true))
+        assertTrue(ThemeMode.OLED.isDarkTheme(systemInDark = false))
+        assertTrue(ThemeMode.OLED.isDarkTheme(systemInDark = true))
+    }
+
+    @Test
+    fun `oled mode is persisted by name`() {
+        assertEquals(ThemeMode.OLED, ThemeModePreferences.resolve("OLED"))
     }
 
     @Test
     fun `mode names are distinct and stable`() {
         val names = ThemeMode.entries.map { it.name }
-        assertEquals(listOf("SYSTEM", "LIGHT", "DARK"), names)
+        assertEquals(listOf("SYSTEM", "LIGHT", "DARK", "OLED"), names)
         assertEquals(names.size, names.distinct().size)
     }
 }

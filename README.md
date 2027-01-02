@@ -44,9 +44,27 @@ Android backup is disabled. Open source under **AGPL-3.0-only**.
   no permission) — summary, bottles grouped by producer → wine → vintage with
   format, quantity and purchase value when known. Saved or shared through the
   system share sheet, for insurance or a printed record.
-- **Languages**: French (default), English, German, Italian and Spanish, with
-  an in-app language selector; user-visible strings are externalized (see
-  [`docs/i18n.md`](docs/i18n.md)).
+- **CSV export**: Settings → Export CSV saves the active cellar or all cellars
+  through the system file picker (no network, no storage permission, works in
+  standalone and Nextcloud-linked modes). Format: UTF-8 with BOM, `;`
+  separator, RFC 4180 escaping. Headers are stable English labels independent
+  of the app language: `Producer`, `Wine`, `Color`, `Vintage`,
+  `Grape Varieties`, `Drink from`, `Drink until`, `Purchase date`, `Vendor`,
+  `Price`, `Currency`, `Bottle size (ml)`, `Status`, `Rating`, `Notes`,
+  `Appellation`, `Country`, `Region`, `Location`. The first fifteen match the
+  Nextcloud Vinarium CSV export; the drink window uses `Drink from`/`Drink
+  until`. Values are stable codes (`red`, `in_storage`…), dates are
+  `YYYY-MM-DD` and decimals use a dot. Active-cellar export lists bottles
+  placed in that cellar (parked bottles excluded); all-cellars export includes
+  every bottle, whatever its status.
+- **Share as text**: a Share button on a wine/vintage sheet, a bottle or a
+  tasting sends a plain-text summary through the Android share sheet — no
+  network, no photo attached. Personal data (notes, storage location,
+  purchase details, tasting companions, “would buy again”) is never included.
+- **Appearance**: French (default), English, German, Italian and Spanish with
+  an in-app language selector (user-visible strings are externalized, see
+  [`docs/i18n.md`](docs/i18n.md)), and a theme selector: System, Light, Dark
+  or Black (OLED, true #000000 background).
 
 ## Architecture
 

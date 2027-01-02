@@ -40,6 +40,8 @@
     <string name="action_pick_gallery">Galleria</string>
     <string name="action_delete_photo">Elimina foto</string>
     <string name="action_camera_permission">Consenti fotocamera</string>
+    <string name="action_share">Condividi</string>
+    <string name="share_chooser">Condividi con</string>
 
     <!-- Content descriptions -->
     <string name="cd_photo">Foto</string>
@@ -426,6 +428,7 @@
     <string name="settings_theme_system">Sistema</string>
     <string name="settings_theme_light">Chiaro</string>
     <string name="settings_theme_dark">Scuro</string>
+    <string name="settings_theme_oled">Nero (OLED)</string>
     <string name="settings_about_section">Informazioni</string>
     <string name="settings_about_version">Versione %1$s</string>
     <string name="settings_about_license">Licenza AGPL-3.0</string>
@@ -478,6 +481,14 @@
     <string name="pdf_footer_pattern">Vinarium · Inventario di cantina · %1$s</string>
     <string name="pdf_empty_title">Nessuna bottiglia in cantina</string>
     <string name="pdf_empty_body">Aggiungi bottiglie alla tua cantina per generare un inventario.</string>
+
+    <!-- CSV export -->
+    <string name="settings_csv_section">Esportazione CSV</string>
+    <string name="settings_csv_intro">Esporta le bottiglie in CSV (UTF-8, separatore punto e virgola) per un foglio di calcolo: cantina attiva o tutte le cantine. Il file viene creato sul tuo dispositivo, senza rete.</string>
+    <string name="settings_csv_export_active_button">Cantina attiva (CSV)</string>
+    <string name="settings_csv_export_all_button">Tutte le cantine (CSV)</string>
+    <string name="csv_exporting">Generazione del CSV…</string>
+    <string name="csv_export_success">CSV esportato: %1$d bottiglia/e</string>
 
     <!-- Local backup -->
     <string name="settings_backup_section">Backup locale</string>

@@ -40,6 +40,8 @@
     <string name="action_pick_gallery">Galerie</string>
     <string name="action_delete_photo">Supprimer la photo</string>
     <string name="action_camera_permission">Autoriser la caméra</string>
+    <string name="action_share">Partager</string>
+    <string name="share_chooser">Partager avec</string>
 
     <!-- Content descriptions -->
     <string name="cd_photo">Photo</string>
@@ -426,6 +428,7 @@
     <string name="settings_theme_system">Système</string>
     <string name="settings_theme_light">Clair</string>
     <string name="settings_theme_dark">Sombre</string>
+    <string name="settings_theme_oled">Noir (OLED)</string>
     <string name="settings_about_section">À propos</string>
     <string name="settings_about_version">Version %1$s</string>
     <string name="settings_about_license">Licence AGPL-3.0</string>
@@ -478,6 +481,14 @@
     <string name="pdf_footer_pattern">Vinarium · Inventaire de cave · %1$s</string>
     <string name="pdf_empty_title">Aucune bouteille en cave</string>
     <string name="pdf_empty_body">Ajoutez des bouteilles à votre cave pour générer un inventaire.</string>
+
+    <!-- CSV export -->
+    <string name="settings_csv_section">Export CSV</string>
+    <string name="settings_csv_intro">Exportez vos bouteilles en CSV (UTF-8, séparateur point-virgule) pour les ouvrir dans un tableur : cave active ou toutes les caves. Le fichier est créé sur votre appareil, sans réseau.</string>
+    <string name="settings_csv_export_active_button">Cave active (CSV)</string>
+    <string name="settings_csv_export_all_button">Toutes les caves (CSV)</string>
+    <string name="csv_exporting">Création du CSV…</string>
+    <string name="csv_export_success">CSV exporté : %1$d bouteille(s)</string>
 
     <!-- Local backup -->
     <string name="settings_backup_section">Sauvegarde locale</string>

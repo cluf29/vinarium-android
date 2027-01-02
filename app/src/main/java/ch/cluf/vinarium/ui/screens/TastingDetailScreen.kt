@@ -34,11 +34,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import ch.cluf.vinarium.AppContainer
 import ch.cluf.vinarium.R
+import ch.cluf.vinarium.core.ShareText
 import ch.cluf.vinarium.data.model.TastingDetail
 import ch.cluf.vinarium.ui.AppNav
 import ch.cluf.vinarium.ui.Dest
@@ -52,6 +54,9 @@ import ch.cluf.vinarium.ui.components.OutlinedAccentButton
 import ch.cluf.vinarium.ui.components.PhotoViewerDialog
 import ch.cluf.vinarium.ui.components.SecondaryScaffold
 import ch.cluf.vinarium.ui.components.rememberImageAcquirer
+import ch.cluf.vinarium.ui.components.rememberShareLabels
+import ch.cluf.vinarium.ui.components.rememberShareLocale
+import ch.cluf.vinarium.ui.components.shareTextIntent
 import ch.cluf.vinarium.ui.format.Formatters
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -68,6 +73,10 @@ fun TastingDetailScreen(container: AppContainer, nav: AppNav, tastingId: Long) {
     val repository = container.repository
     val photoStore = container.photoStore
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val shareLabels = rememberShareLabels()
+    val shareLocale = rememberShareLocale()
+    val shareChooserTitle = stringResource(R.string.share_chooser)
 
     var data by remember { mutableStateOf<TastingDetailData?>(null) }
     var loaded by remember { mutableStateOf(false) }
@@ -115,7 +124,23 @@ fun TastingDetailScreen(container: AppContainer, nav: AppNav, tastingId: Long) {
         title = stringResource(R.string.tasting_detail_title),
         onBack = { nav.pop() },
         actions = {
-            if (data != null) {
+            val currentData = data
+            if (currentData != null) {
+                val shareText = ShareText.tasting(
+                    detail = currentData.detail,
+                    labels = shareLabels,
+                    locale = shareLocale,
+                )
+                IconButton(
+                    onClick = {
+                        context.startActivity(shareTextIntent(shareText, shareChooserTitle))
+                    },
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_share),
+                        contentDescription = stringResource(R.string.action_share),
+                    )
+                }
                 IconButton(onClick = { nav.push(Dest.TastingEdit(tastingId, null)) }) {
                     Icon(
                         painter = painterResource(R.drawable.ic_edit),

@@ -1,0 +1,1 @@
+Neu: CSV-Export (aktiver Keller oder alle), Weinblatt oder Verkostung als Text teilen (ohne persönliche Daten) und ein Schwarz-Design (OLED).
