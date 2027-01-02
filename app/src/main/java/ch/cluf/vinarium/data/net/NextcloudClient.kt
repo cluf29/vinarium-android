@@ -43,7 +43,7 @@ class ApiResponse(val status: Int, val body: String) {
  * `Accept: application/json`. No secret is ever logged.
  *
  * Base URL is `{nextcloudUrl}` (e.g. `https://host`); API calls target
- * `{nextcloudUrl}/index.php/apps/vinarium/api/v1`.
+ * `{nextcloudUrl}/index.php/apps/vinarium_app/api/v1`.
  */
 class NextcloudClient(
     serverUrl: String,
@@ -134,7 +134,7 @@ class NextcloudClient(
     }
 
     companion object {
-        const val API_PREFIX = "/index.php/apps/vinarium/api/v1"
+        const val API_PREFIX = "/index.php/apps/vinarium_app/api/v1"
         const val LOGIN_FLOW_PATH = "/index.php/login/v2"
         const val CONNECT_TIMEOUT_MS = 10_000
         const val READ_TIMEOUT_MS = 30_000

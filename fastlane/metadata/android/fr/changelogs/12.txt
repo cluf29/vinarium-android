@@ -1,0 +1,1 @@
+La synchronisation Nextcloud utilise désormais le nouvel identifiant d'application Vinarium (vinarium_app), requis pour sa publication sur le Nextcloud App Store. Mettez à jour l'app Vinarium côté Nextcloud vers la version correspondante avant de synchroniser.

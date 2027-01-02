@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.7.0] - 2027-01-02
+
+### Changed
+
+- **Nextcloud sync uses the new app ID** `vinarium_app`
+  (`/index.php/apps/vinarium_app/api/v1`), matching the Nextcloud Vinarium
+  app renamed for publication on the Nextcloud App Store. Update the Nextcloud
+  Vinarium app to a version that provides `vinarium_app` before syncing.
+
+**Full Changelog**: https://github.com/cluf29/vinarium-android/compare/v1.6.0...v1.7.0
+
 ## [1.6.0] - 2027-01-02
 
 ### Added

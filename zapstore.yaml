@@ -34,3 +34,4 @@ description: |
   No ads, no analytics, no account, no data collection. Open source under
   AGPL-3.0.
 metadata_sources: [fastlane, github]
+release_notes: ./CHANGELOG.md

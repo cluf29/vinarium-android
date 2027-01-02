@@ -80,7 +80,11 @@ would be published:
    that contains `zapstore.yaml`. Then run `zsp check` and confirm that the
    published `versionCode` is the new one. The public indexer does follow the
    repository, but at an undocumented pace and not reliably: do not wait for
-   it, publish every release by hand.
+   it, publish every release by hand. `zapstore.yaml` sets
+   `release_notes: ./CHANGELOG.md`, so zsp publishes the matching section of
+   the changelog as release notes; it only recognizes bracketed headings
+   (`## [1.2.3] - YYYY-MM-DD`, Keep a Changelog), a heading without brackets
+   makes zsp take the whole file as notes.
 
 ## When to release
 

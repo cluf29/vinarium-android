@@ -1,0 +1,1 @@
+Nextcloud sync now uses the new Vinarium app ID (vinarium_app), required for the app's Nextcloud App Store publication. Update the Nextcloud Vinarium app to the matching version before syncing.
